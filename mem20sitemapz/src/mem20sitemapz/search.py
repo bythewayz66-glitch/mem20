@@ -80,8 +80,21 @@ def find(index: dict[str, Any], name: str) -> dict[str, Any] | None:
     return hits[0]["entry"] if hits else None
 
 
+def server_tag(entry: dict[str, Any]) -> str:
+    """Which server(s) an entry lives on, in words an agent cannot misread."""
+    hosts = entry.get("hosts") or []
+    if not hosts:
+        return ""
+    if entry.get("only_on"):
+        return f"ONLY on {entry['only_on']}"
+    return "on " + "+".join(hosts)
+
+
 def brief(entry: dict[str, Any]) -> str:
     points = [f"{entry['name']} [{entry['category']}]"]
+    tag = server_tag(entry)
+    if tag:
+        points.append(tag)
     summary = entry.get("description") or entry.get("readme_summary") or ""
     if summary:
         points.append(summary)

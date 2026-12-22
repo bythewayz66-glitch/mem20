@@ -46,6 +46,29 @@ def render_markdown(index: dict[str, Any]) -> str:
         lines.append(f"- Categories: {parts}")
     lines.append("")
 
+    servers = index.get("servers") or []
+    if servers:
+        lines.append("## Servers (the estate lives on more than one)")
+        lines.append("")
+        lines.append(
+            "This index was merged by `sitemap refresh` from every server below. "
+            "A subsystem marked ONLY on one server does not exist on the other; "
+            "check there before rebuilding it here."
+        )
+        lines.append("")
+        lines.append("| Server | Address | Status | Subsystems | Role |")
+        lines.append("|---|---|---|---:|---|")
+        for server in servers:
+            totals_s = server.get("totals") or {}
+            status = server.get("status", "?")
+            if status != "ok":
+                status = f"FAILED: {server.get('error', 'unknown')}"
+            lines.append(
+                f"| `{server.get('name')}` | {server.get('address')} | {status} | "
+                f"{totals_s.get('subsystems', '-')} | {server.get('role') or '-'} |"
+            )
+        lines.append("")
+
     subsystems = index.get("subsystems", [])
     for category in ("organ", "service", "other"):
         group = [s for s in subsystems if s.get("category") == category and not s.get("external")]
@@ -53,18 +76,31 @@ def render_markdown(index: dict[str, Any]) -> str:
             continue
         lines.append(f"## {CATEGORY_LABEL.get(category, category)}")
         lines.append("")
-        lines.append("| Subsystem | Code lines | Tests | Entry points | What it is |")
-        lines.append("|---|---:|---:|---|---|")
+        annotated = any(e.get("hosts") for e in group)
+        if annotated:
+            lines.append("| Subsystem | Servers | Code lines | Tests | Entry points | What it is |")
+            lines.append("|---|---|---:|---:|---|---|")
+        else:
+            lines.append("| Subsystem | Code lines | Tests | Entry points | What it is |")
+            lines.append("|---|---:|---:|---|---|")
         for entry in sorted(group, key=lambda e: (-e.get("code_lines", 0), e["name"])):
             summary = entry.get("description") or entry.get("readme_summary") or ""
             summary = summary.replace("|", "/").replace("\n", " ")
             if len(summary) > 150:
                 summary = summary[:147] + "..."
             scripts = ", ".join(f"`{k}`" for k in sorted(entry.get("entry_points", {}))) or "-"
-            lines.append(
-                f"| `{entry['name']}` | {entry.get('code_lines', 0)} | "
-                f"{entry.get('test_files', 0)} | {scripts} | {summary} |"
-            )
+            if annotated:
+                only = entry.get("only_on")
+                where = f"ONLY {only}" if only else "+".join(entry.get("hosts") or [])
+                lines.append(
+                    f"| `{entry['name']}` | {where} | {entry.get('code_lines', 0)} | "
+                    f"{entry.get('test_files', 0)} | {scripts} | {summary} |"
+                )
+            else:
+                lines.append(
+                    f"| `{entry['name']}` | {entry.get('code_lines', 0)} | "
+                    f"{entry.get('test_files', 0)} | {scripts} | {summary} |"
+                )
         lines.append("")
 
     external = [s for s in subsystems if s.get("external")]
@@ -101,7 +137,8 @@ def render_markdown(index: dict[str, Any]) -> str:
 
     lines.append("## Reading order for a new agent")
     lines.append("")
-    lines.append("1. Run `/sitemap search \"<what you need>\"` before grepping the tree.")
+    lines.append("1. Run `sitemap list` for the whole estate directory, or `sitemap search \"<what you need>\"` before grepping the tree.")
+    lines.append("1b. The estate lives on TWO servers (sydney + jnet1). Run `sitemap refresh` to regenerate both; entries say which server they are on.")
     lines.append("2. Read the subsystem `README.md` before its code; summaries above are one-line only.")
     lines.append("3. Check `AGENTS.md` at the repo root for standing rules that override local convention.")
     lines.append("4. Check `toolchest show <name>` before building anything new; most needs are already met.")

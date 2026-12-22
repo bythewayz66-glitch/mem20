@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import hosts as hosts_mod
 from . import report, search as search_mod, snapshot as snapshot_mod, watch as watch_mod
 from . import index as index_mod
 from .index import scan, scan_extra
@@ -66,24 +67,19 @@ def _autodetect_targets() -> list[int]:
     return found
 
 
-def cmd_build(args: argparse.Namespace) -> int:
-    root = Path(args.root)
-    if not root.is_dir():
-        print(f"root not found: {root}", file=sys.stderr)
-        return 2
-    index = scan(root, max_depth=args.depth)
-
-    extra_roots = _extra_roots(args)
+def _build_index(root: Path, depth: int, extra_roots: list[Path], verbose: bool = False) -> tuple[dict, list[str]]:
+    """Scan one server's tree (plus its outside roots) into an index dict."""
+    index = scan(root, max_depth=depth)
     added: list[str] = []
     for extra in extra_roots:
-        entries = scan_extra(extra, max_depth=args.depth)
+        entries = scan_extra(extra, max_depth=depth)
         if not entries:
-            if args.verbose:
+            if verbose:
                 print(f"extra root {extra} produced no entry; skipped", file=sys.stderr)
             continue
         index["subsystems"].extend(entries)
         added.append(str(extra))
-        if args.verbose:
+        if verbose:
             for entry in entries:
                 print(
                     f"extra root {extra} -> {entry['name']} "
@@ -95,6 +91,15 @@ def cmd_build(args: argparse.Namespace) -> int:
         # Totals must describe everything the index actually contains, or the
         # report would claim a smaller estate than the one it is describing.
         _retotal(index)
+    return index, added
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    if not root.is_dir():
+        print(f"root not found: {root}", file=sys.stderr)
+        return 2
+    index, added = _build_index(root, args.depth, _extra_roots(args), args.verbose)
 
     index_dir = Path(args.index_dir)
     index_dir.mkdir(parents=True, exist_ok=True)
@@ -171,6 +176,19 @@ def cmd_show(args: argparse.Namespace) -> int:
         return 0
     print(f"name         {entry['name']}")
     print(f"dir          {entry['dir']}")
+    if entry.get("hosts"):
+        tag = search_mod.server_tag(entry)
+        print(f"servers      {tag} ({', '.join(entry['hosts'])})")
+        for host_name, detail in sorted((entry.get("host_details") or {}).items()):
+            binaries = ", ".join(detail.get("binaries") or []) or "no engine/bin binary"
+            print(
+                f"  on {host_name:<10} {detail.get('address')} files={detail.get('file_count')} "
+                f"code_lines={detail.get('code_lines')} binaries: {binaries}"
+            )
+    elif index.get("servers"):
+        print("servers      (not annotated; rerun: sitemap refresh)")
+    else:
+        print("servers      single-server index; run `sitemap refresh` for both servers")
     if entry.get("external"):
         # A reader who sees an outside path and is not told it is outside will
         # assume it sits under the monorepo and go looking in the wrong place.
@@ -189,6 +207,156 @@ def cmd_show(args: argparse.Namespace) -> int:
     print(f"subdirs      {', '.join(entry.get('subdirs') or []) or '-'}")
     print(f"docs         {', '.join(entry.get('docs') or []) or '-'}")
     print(f"modules      {', '.join(entry.get('modules') or []) or '-'}")
+    return 0
+
+
+
+def _writable_index_dir(preferred: Path) -> Path:
+    """Preferred index dir, falling back to the login's home if unwritable."""
+    try:
+        preferred.mkdir(parents=True, exist_ok=True)
+        probe = preferred / ".write-probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return preferred
+    except OSError:
+        fallback = Path.home() / ".local" / "share" / "mem20sitemapz" / "merged"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
+
+
+def cmd_refresh(args: argparse.Namespace) -> int:
+    """Regenerate EVERY server's index and merge them, annotated per server.
+
+    The estate lives on two servers; an index from one alone looks complete
+    and is not. A server that cannot be reached is reported FAILED in the
+    output and in sitemap.json, never silently omitted.
+    """
+    try:
+        hosts = hosts_mod.resolve_hosts(args.host)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    local = None if args.no_local else hosts_mod.detect_local_host(hosts)
+    results: list[hosts_mod.HostResult] = []
+    for host in hosts:
+        if local is not None and host.name == local.name:
+            root = Path(args.root) if args.root else Path(host.root)
+            if not root.is_dir():
+                results.append(hosts_mod.HostResult(host, False, error=f"root not found: {root}"))
+                continue
+            try:
+                index, _added = _build_index(root, args.depth, _extra_roots(args), args.verbose)
+                binaries = hosts_mod.probe_binaries_local(root)
+                results.append(hosts_mod.HostResult(host, True, index=index, binaries=binaries))
+            except Exception as exc:  # report, never hide a failed server
+                results.append(hosts_mod.HostResult(host, False, error=f"local build failed: {exc}"))
+        else:
+            try:
+                index, binaries = hosts_mod.fetch_remote_index(host, timeout=args.timeout)
+                results.append(hosts_mod.HostResult(host, True, index=index, binaries=binaries))
+            except Exception as exc:
+                results.append(hosts_mod.HostResult(host, False, error=str(exc)))
+
+    merged = hosts_mod.merge_indexes(results)
+    index_dir = _writable_index_dir(Path(args.index_dir))
+    json_path, md_path, _ = _index_paths(index_dir)
+    json_path.write_text(json.dumps(merged, indent=2, sort_keys=True), encoding="utf-8")
+    md_path.write_text(report.render_markdown(merged), encoding="utf-8")
+    # Keep the root SITEMAP.md current too when the local root is writable.
+    if local is not None:
+        root_md = Path(local.root) / "SITEMAP.md"
+        try:
+            root_md.write_text(report.render_markdown(merged), encoding="utf-8")
+        except OSError:
+            pass
+
+    if not args.no_push:
+        for result in results:
+            if local is not None and result.host.name == local.name:
+                continue
+            if not result.ok:
+                continue
+            try:
+                result.pushed_to = hosts_mod.push_merged(result.host, [json_path, md_path])
+            except Exception as exc:
+                result.push_error = str(exc)
+        # Re-merge so push outcomes are recorded in the JSON an agent reads.
+        merged = hosts_mod.merge_indexes(results)
+        json_path.write_text(json.dumps(merged, indent=2, sort_keys=True), encoding="utf-8")
+
+    if args.json:
+        print(json.dumps(merged, indent=2, sort_keys=True))
+    else:
+        print(hosts_mod.render_refresh_report(merged, results))
+        print(f"\nwrote {json_path}")
+        print(f"wrote {md_path}")
+    if merged["servers_ok"] == merged["server_count"]:
+        return 0
+    return 3 if merged["servers_ok"] else 2
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    """Directory of the whole estate, no search term needed.
+
+    Every subsystem in the index, grouped, each saying which server(s) it
+    is on. With a merged (refresh) index this is the whole live estate in
+    machine view; with a single-server build it says so, honestly.
+    """
+    index = _load_index(Path(args.index_dir))
+    entries = sorted(
+        index.get("subsystems", []),
+        key=lambda e: ("external" if e.get("external") else e.get("category", "other"), e["name"]),
+    )
+    if args.host:
+        entries = [e for e in entries if args.host in (e.get("hosts") or [])]
+    if args.only_on:
+        entries = [e for e in entries if e.get("only_on") == args.only_on]
+    if args.json:
+        print(json.dumps({
+            "generated_at": index.get("generated_at"),
+            "servers": index.get("servers"),
+            "server_count": index.get("server_count"),
+            "servers_ok": index.get("servers_ok"),
+            "totals": index.get("totals"),
+            "subsystems": [{
+                "name": e["name"], "dir": e["dir"], "category": e.get("category"),
+                "hosts": e.get("hosts"), "only_on": e.get("only_on"),
+                "on_all_hosts": e.get("on_all_hosts"),
+                "host_details": e.get("host_details"),
+                "external": bool(e.get("external")),
+                "file_count": e.get("file_count"), "code_lines": e.get("code_lines"),
+                "description": e.get("description") or e.get("readme_summary") or "",
+                "entry_points": e.get("entry_points") or {},
+            } for e in entries],
+        }, indent=2, sort_keys=True))
+        return 0
+    servers = index.get("servers") or []
+    if servers:
+        print(f"ESTATE DIRECTORY - {len(entries)} subsystems, "
+              f"{index.get('servers_ok')}/{index.get('server_count')} servers regenerated "
+              f"at {index.get('generated_at')}")
+        for server in servers:
+            totals = server.get("totals") or {}
+            state = (f"OK, {totals.get('subsystems', '?')} subsystems"
+                     if server.get("status") == "ok"
+                     else f"FAILED - {server.get('error')}")
+            print(f"  server {server['name']} ({server['address']}): {state} - {server.get('role') or ''}")
+        print("  Entries marked ONLY on a server do not exist on the other one.")
+    else:
+        print(f"ESTATE DIRECTORY - {len(entries)} subsystems from a SINGLE-SERVER index "
+              f"({index.get('root')}, {index.get('generated_at')})")
+        print("  WARNING: the estate lives on two servers. Run `sitemap refresh` "
+              "so this directory covers both, annotated per server.")
+    current = None
+    for entry in entries:
+        group = "external" if entry.get("external") else entry.get("category", "other")
+        if group != current:
+            current = group
+            print(f"\n[{group}]")
+        tag = search_mod.server_tag(entry)
+        summary = entry.get("description") or entry.get("readme_summary") or ""
+        print(f"  {entry['name']:<32} {tag:<24} {summary[:90]}")
     return 0
 
 
@@ -338,6 +506,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_show.add_argument("--index-dir", default=str(DEFAULT_INDEX_DIR))
     p_show.add_argument("--json", action="store_true")
     p_show.set_defaults(func=cmd_show)
+
+    p_refresh = sub.add_parser(
+        "refresh", aliases=["regenerate"],
+        help="regenerate BOTH servers' indexes (sydney + jnet1) and merge, annotated per server",
+    )
+    p_refresh.add_argument("--host", action="append", default=None, metavar="name=user@addr:/root",
+                           help="override the known estate; repeatable")
+    p_refresh.add_argument("--root", default="", help="local root override (default: local server's root)")
+    p_refresh.add_argument("--index-dir", default=str(DEFAULT_INDEX_DIR))
+    p_refresh.add_argument("--depth", type=int, default=14)
+    p_refresh.add_argument("--extra-root", action="append", default=None, metavar="DIR")
+    p_refresh.add_argument("--no-extra-roots", dest="no_extra_roots", action="store_true")
+    p_refresh.add_argument("--no-local", action="store_true",
+                           help="treat every server as remote (SSH), even this one")
+    p_refresh.add_argument("--no-push", action="store_true",
+                           help="do not copy the merged index back to remote servers")
+    p_refresh.add_argument("--timeout", type=float, default=300)
+    p_refresh.add_argument("--json", action="store_true", help="print merged index as JSON")
+    p_refresh.add_argument("-v", "--verbose", action="store_true")
+    p_refresh.set_defaults(func=cmd_refresh)
+
+    p_list = sub.add_parser(
+        "list", aliases=["dir", "directory"],
+        help="directory of the whole estate (no search term), annotated per server",
+    )
+    p_list.add_argument("--index-dir", default=str(DEFAULT_INDEX_DIR))
+    p_list.add_argument("--host", default="", help="only subsystems present on this server")
+    p_list.add_argument("--only-on", default="", help="only subsystems that exist ONLY on this server")
+    p_list.add_argument("--json", action="store_true")
+    p_list.set_defaults(func=cmd_list)
 
     p_snap = sub.add_parser("snapshot", help="write a source-only zip of the tree")
     p_snap.add_argument("--root", default=str(DEFAULT_ROOT))

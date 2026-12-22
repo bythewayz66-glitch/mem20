@@ -19,6 +19,11 @@ sitemap                      # same as: sitemap build
 sitemap build                # scan tree, write .sitemap/sitemap.json + SITEMAP.md
 sitemap build -v             # ... and report each outside root and what it added
 sitemap build --no-extra-roots   # monorepo only, ignoring every outside root
+sitemap refresh                  # regenerate BOTH servers, merge annotated per server
+sitemap regenerate               # alias for refresh
+sitemap list                     # directory of the whole estate, no search term
+sitemap dir --json               # same directory, machine view
+sitemap list --only-on jnet1     # only what exists ONLY on jnet1
 sitemap search "secret zzz"  # ranked search over the index
 sitemap show mem20ops        # full detail for one subsystem
 sitemap watch ...            # wait until every target agent stops working, then snapshot
@@ -27,6 +32,36 @@ sitemap verify               # check a zip for corruption and secret paths
 ```
 
 Bare `sitemap` with no arguments runs `build`.
+
+## Two servers: sydney + jnet1
+
+The estate lives on **two servers**, and an index built on one alone looks
+complete and is not:
+
+- **sydney** (100.108.196.36) — PRIMARY: mem20muse, WARDEN, Dreamz, dispatcher
+- **jnet1** (100.87.46.34) — sites/services/rest; mem20muse family disabled by
+  design, do not restart. Some runtimes exist only here (the Kilnz engine
+  binary is the motivating case).
+
+`sitemap refresh` (alias `regenerate`) checks both: it regenerates the local
+server's index in-process, SSHes to the other server and regenerates its index
+there, then merges them into `.sitemap/sitemap.json` + `SITEMAP.md` with every
+subsystem annotated — `hosts`, `only_on`, `on_all_hosts`, and per-server
+`host_details` including engine/bin binaries present on that server. The
+merged copy is pushed back to the remote server's
+`~/.local/share/mem20sitemapz/merged/` so agents on either server read a
+two-server index. A server that cannot be reached is reported **FAILED** in
+the text report and in the JSON (`servers[].status`), never silently omitted;
+exit code is 0 only when every server regenerated, 3 for a partial index, 2
+when none did. Override the estate with `--host name=user@address:/root`
+(repeatable) or `MEM20_SITEMAP_HOSTS`.
+
+`sitemap list` (aliases `dir`, `directory`) is the directory of the whole
+estate with no search term: every subsystem grouped by category, each saying
+which server(s) it is on (`ONLY on jnet1`, `on sydney+jnet1`). `--json` is the
+machine view; `--host` / `--only-on` filter. `search` and `show` carry the
+same server annotation. A single-server `build` index says so in `list`/`show`
+instead of pretending to be the whole estate.
 
 ## Roots outside the monorepo
 
@@ -111,6 +146,7 @@ sensitive, run `mem20secretz` against the extracted tree.
 - `src/mem20sitemapz/procinfo.py` — procfs and tty inspection
 - `src/mem20sitemapz/watch.py` — quiescence poller
 - `src/mem20sitemapz/snapshot.py` — source-only zip writer and verifier
+- `src/mem20sitemapz/hosts.py` — two-server estate: refresh, merge, per-server annotation
 - `src/mem20sitemapz/report.py` — markdown appendix renderer
 - `src/mem20sitemapz/cli.py` — argument parsing and command dispatch
 
@@ -120,10 +156,10 @@ sensitive, run `mem20secretz` against the extracted tree.
 python3 -m pytest tests -q
 ```
 
-22 tests, all bounded: fake process tables, a fake clock, and a synthetic sqlite
+57 tests, all bounded: fake process tables, a fake clock, and a synthetic sqlite
 `part` table. No real sleeps, no live process dependencies.
 
 ## Rebuilding the index
 
-Run `sitemap build` after adding or removing a subsystem. Do not hand-edit
+Run `sitemap refresh` after adding or removing a subsystem (both servers), or `sitemap build` for this server only. Do not hand-edit
 `SITEMAP.md`; it is generated.

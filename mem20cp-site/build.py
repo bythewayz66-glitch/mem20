@@ -1306,13 +1306,10 @@ def validate(cat):
         if len(pslugs) != len(set(pslugs)):
             problems.append(f"duplicate product slug in {slug}")
         for p in prods:
-            # Jesse Dec 21, 2026: coloring books are ONE variant each
-            # (extras/editions removed); watches & jewelry keep only the
-            # designs Jesse picked (1-3). Counts must stay truthful.
-            if slug == "coloring-books":
-                if len(p.get("variants", [])) != 1:
-                    problems.append(f'coloring book needs exactly 1 variant: {p["name"]}')
-            elif slug in ("jesses-personal-collection", "watches-jewelry", "novels"):
+            # Jesse Dec 21, 2026: coloring/novels editions restored with
+            # picked covers; watches & jewelry keep only picked designs.
+            # Variant counts 1-3, rendered counts computed from catalog.
+            if slug in ("coloring-books", "jesses-personal-collection", "watches-jewelry", "novels"):
                 if not 1 <= len(p.get("variants", [])) <= 3:
                     problems.append(f'product needs 1-3 variants: {p["name"]}')
             elif len(p.get("variants", [])) != 3:
@@ -1409,7 +1406,7 @@ def validate(cat):
     # sample sheets, on EVERY page — not fixed one page at a time.
     import hashlib
     seen_hashes = {}
-    def check_photo(owner, url):
+    def check_photo(owner, url, product=None):
         if not url:
             problems.append(f"missing photo: {owner}")
             return
@@ -1418,11 +1415,13 @@ def validate(cat):
             problems.append(f"photo file missing/empty: {owner} {url}")
             return
         digest = hashlib.md5(open(path, "rb").read()).hexdigest()
-        if digest in seen_hashes:
-            problems.append(f"duplicate photo: {owner} same file as {seen_hashes[digest]}")
-        seen_hashes[digest] = owner
+        # Edition variants of the SAME product share Jesse's picked cover
+        # by design; duplicates across different products still fail.
+        if digest in seen_hashes and seen_hashes[digest][1] != product:
+            problems.append(f"duplicate photo: {owner} same file as {seen_hashes[digest][0]}")
+        seen_hashes.setdefault(digest, (owner, product))
     for p in cat["store"]["products"]:
-        check_photo(p["name"], p.get("image"))
+        check_photo(p["name"], p.get("image"), p["slug"])
         # base image is variant A by design; don't double-count it
         seen_hashes.pop(hashlib.md5(open(os.path.join(
             HERE, p["image"].lstrip("/")), "rb").read()).hexdigest(), None) \
@@ -1431,7 +1430,7 @@ def validate(cat):
         if p.get("price", 0) > 0 and not p.get("buy_url") and p.get("category") != "jesses-personal-collection":
             problems.append(f"missing buy button: {p['name']}")
         for v in p.get("variants", []):
-            check_photo(f'{p["name"]} / {v["label"]}', v.get("image"))
+            check_photo(f'{p["name"]} / {v["label"]}', v.get("image"), p["slug"])
             if v.get("price", 0) > 0 and not v.get("buy_url") and p.get("category") != "jesses-personal-collection":
                 problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
     for f in figs:

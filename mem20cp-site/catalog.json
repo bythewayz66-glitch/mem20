@@ -13891,6 +13891,22 @@
             "image": "/store/img/novels/the-hole-in-the-count-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/28EeVd69FbVlg7d39Ibwp0T",
             "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK-V1"
+          },
+          {
+            "label": "Design B — Print + Digital + Audiobook",
+            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/the-hole-in-the-count-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/fZu8wP9lRgbB9IPeSqbwp0V",
+            "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK-V2"
+          },
+          {
+            "label": "Design C — Collector Print + Digital + Audiobook",
+            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/the-hole-in-the-count-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/8x228rfKff7xcV17pYbwp0X",
+            "sku": "MCP-NOVELS-THE-HOLE-IN-THE-COUNT-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
@@ -13916,6 +13932,22 @@
             "image": "/store/img/novels/spare-keys-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/7sYaEXfKf1gHg7dbGebwp0Z",
             "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK-V1"
+          },
+          {
+            "label": "Design B — Print + Digital + Audiobook",
+            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/spare-keys-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/6oU3cv41x3oP2gn5hQbwp11",
+            "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK-V2"
+          },
+          {
+            "label": "Design C — Collector Print + Digital + Audiobook",
+            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/spare-keys-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/00w5kDgOjbVldZ511Abwp13",
+            "sku": "MCP-NOVELS-SPARE-KEYS-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
@@ -13941,6 +13973,22 @@
             "image": "/store/img/novels/the-water-shack-war-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/6oU14n9lRcZp08faCabwp15",
             "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK-V1"
+          },
+          {
+            "label": "Design B — Print + Digital + Audiobook",
+            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/the-water-shack-war-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/28EbJ19lR4sT1cj4dMbwp17",
+            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK-V2"
+          },
+          {
+            "label": "Design C — Collector Print + Digital + Audiobook",
+            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/the-water-shack-war-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/9B628r2XtgbBdZ5eSqbwp19",
+            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
@@ -13966,6 +14014,22 @@
             "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/4gM3cv9lR2kL7AH4dMbwp1b",
             "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK-V1"
+          },
+          {
+            "label": "Design B — Print + Digital + Audiobook",
+            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/dRm6oHdC79Nd8EL6lUbwp1d",
+            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK-V2"
+          },
+          {
+            "label": "Design C — Collector Print + Digital + Audiobook",
+            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/the-water-shack-war-part-2-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/9B6eVddC7gbB08ffWubwp1f",
+            "sku": "MCP-NOVELS-THE-WATER-SHACK-WAR-PART-2-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
@@ -13991,6 +14055,22 @@
             "image": "/store/img/novels/she-looks-back-full-novel-a.webp",
             "buy_url": "https://buy.stripe.com/6oU4gz7dJ8J93krcKibwp1i",
             "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK-V1"
+          },
+          {
+            "label": "Design B — Print + Digital + Audiobook",
+            "design": "Print copy with barcode unlocking full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/she-looks-back-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/6oUaEX9lR1gHcV1bGebwp1k",
+            "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK-V2"
+          },
+          {
+            "label": "Design C — Collector Print + Digital + Audiobook",
+            "design": "Collector print edition, barcode unlocks full PDF and complete audiobook.",
+            "price": 19.99,
+            "image": "/store/img/novels/she-looks-back-full-novel-a.webp",
+            "buy_url": "https://buy.stripe.com/00weVd7dJ0cD9IPh0ybwp1l",
+            "sku": "MCP-NOVELS-SHE-LOOKS-BACK-FULL-NOVEL-AUDIOBOOK-V3"
           }
         ],
         "availability": "Made to order · barcode unlock",
@@ -14010,12 +14090,26 @@
         "blurb": "Line-art coloring pages from Dreamz: the shelf & the key — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/dreamz-the-shelf-the-key-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/dreamz-the-shelf-the-key-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/9B628r69FgbBf39cKibwp2L",
-            "sku": "MCP-COLORINGBOOK-THE-SHELF-THE-KEY-COLORING-BOOK-DREAMZ-V1"
+            "buy_url": "https://buy.stripe.com/3cIcN50Pl8J9f39fWubwp2N",
+            "sku": "MCP-COLORINGBOOK-THE-SHELF-THE-KEY-COLORING-BOOK-DREAMZ-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/dreamz-the-shelf-the-key-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/3cI4gzeGbe3t8EL8u2bwp2O",
+            "sku": "MCP-COLORINGBOOK-THE-SHELF-THE-KEY-COLORING-BOOK-DREAMZ-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14035,12 +14129,26 @@
         "blurb": "Line-art coloring pages from Dreamz: stage 1 aging — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/dreamz-stage-1-aging-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/dreamz-stage-1-aging-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/6oU7sLapVe3tf39aCabwp2P",
-            "sku": "MCP-COLORINGBOOK-STAGE-1-AGING-COLORING-BOOK-DREAMZ-V1"
+            "buy_url": "https://buy.stripe.com/fZu14n8hN3oP9IP6lUbwp2R",
+            "sku": "MCP-COLORINGBOOK-STAGE-1-AGING-COLORING-BOOK-DREAMZ-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/dreamz-stage-1-aging-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNi4gz9lR1gHg7d8u2bwp2S",
+            "sku": "MCP-COLORINGBOOK-STAGE-1-AGING-COLORING-BOOK-DREAMZ-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14060,12 +14168,26 @@
         "blurb": "Line-art coloring pages from Dreamz: the river that asked the rain — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/dreamz-the-river-that-asked-the-rain-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/dreamz-the-river-that-asked-the-rain-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/28E14n69F4sT2gn39Ibwp2T",
-            "sku": "MCP-COLORINGBOOK-THE-RIVER-THAT-ASKED-THE-RAIN-COLORING-BOOK-DREAMZ-V1"
+            "buy_url": "https://buy.stripe.com/eVq00jgOj7F5f39cKibwp2V",
+            "sku": "MCP-COLORINGBOOK-THE-RIVER-THAT-ASKED-THE-RAIN-COLORING-BOOK-DREAMZ-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/dreamz-the-river-that-asked-the-rain-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/9B614napV9NdcV1aCabwp2W",
+            "sku": "MCP-COLORINGBOOK-THE-RIVER-THAT-ASKED-THE-RAIN-COLORING-BOOK-DREAMZ-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14085,12 +14207,26 @@
         "blurb": "Line-art coloring pages from Dreamz: dreamz & remainder — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/dreamz-dreamz-remainder-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/dreamz-dreamz-remainder-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/00w7sL69F5wX8EL39Ibwp2X",
-            "sku": "MCP-COLORINGBOOK-DREAMZ-REMAINDER-COLORING-BOOK-DREAMZ-V1"
+            "buy_url": "https://buy.stripe.com/4gM5kD2Xtf7xbQX11Abwp2Z",
+            "sku": "MCP-COLORINGBOOK-DREAMZ-REMAINDER-COLORING-BOOK-DREAMZ-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/dreamz-dreamz-remainder-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/00w7sLbtZ7F5dZ54dMbwp30",
+            "sku": "MCP-COLORINGBOOK-DREAMZ-REMAINDER-COLORING-BOOK-DREAMZ-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14110,12 +14246,26 @@
         "blurb": "Line-art coloring pages from THE Z CORPS: ledger-keeper & chair-bearer — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/z-corps-ledger-keeper-chair-bearer-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/z-corps-ledger-keeper-chair-bearer-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/6oUdR969F3oP6wD39Ibwp31",
-            "sku": "MCP-COLORINGBOOK-LEDGER-KEEPER-CHAIR-BEARER-COLORING-BOOK-THE-Z-CORPS-V1"
+            "buy_url": "https://buy.stripe.com/bJe00j1Tp1gH6wD4dMbwp33",
+            "sku": "MCP-COLORINGBOOK-LEDGER-KEEPER-CHAIR-BEARER-COLORING-BOOK-THE-Z-CORPS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/z-corps-ledger-keeper-chair-bearer-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/aFa6oH9lRe3tcV125Ebwp34",
+            "sku": "MCP-COLORINGBOOK-LEDGER-KEEPER-CHAIR-BEARER-COLORING-BOOK-THE-Z-CORPS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14135,12 +14285,26 @@
         "blurb": "Line-art coloring pages from THE Z CORPS: first chair safehouse — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/z-corps-first-chair-safehouse-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/z-corps-first-chair-safehouse-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/6oUbJ1btZbVlaMTbGebwp35",
-            "sku": "MCP-COLORINGBOOK-FIRST-CHAIR-SAFEHOUSE-COLORING-BOOK-THE-Z-CORPS-V1"
+            "buy_url": "https://buy.stripe.com/4gM00j8hN8J95sz5hQbwp37",
+            "sku": "MCP-COLORINGBOOK-FIRST-CHAIR-SAFEHOUSE-COLORING-BOOK-THE-Z-CORPS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/z-corps-first-chair-safehouse-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/6oUeVd8hNbVl2gn8u2bwp38",
+            "sku": "MCP-COLORINGBOOK-FIRST-CHAIR-SAFEHOUSE-COLORING-BOOK-THE-Z-CORPS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14160,12 +14324,26 @@
         "blurb": "Line-art coloring pages from THE Z CORPS: horde nights in la jara — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/z-corps-horde-nights-in-la-jara-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/z-corps-horde-nights-in-la-jara-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/cNifZhgOj7F56wDfWubwp39",
-            "sku": "MCP-COLORINGBOOK-HORDE-NIGHTS-IN-LA-JARA-COLORING-BOOK-THE-Z-CORPS-V1"
+            "buy_url": "https://buy.stripe.com/bJe3cv8hNbVl08f25Ebwp3b",
+            "sku": "MCP-COLORINGBOOK-HORDE-NIGHTS-IN-LA-JARA-COLORING-BOOK-THE-Z-CORPS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/z-corps-horde-nights-in-la-jara-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/9B63cvgOj9NdbQX7pYbwp3c",
+            "sku": "MCP-COLORINGBOOK-HORDE-NIGHTS-IN-LA-JARA-COLORING-BOOK-THE-Z-CORPS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14185,12 +14363,26 @@
         "blurb": "Line-art coloring pages from THE Z CORPS: maribel & the roster — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/z-corps-maribel-the-roster-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/z-corps-maribel-the-roster-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/cNi8wPcy39Nd08f5hQbwp3d",
-            "sku": "MCP-COLORINGBOOK-MARIBEL-THE-ROSTER-COLORING-BOOK-THE-Z-CORPS-V1"
+            "buy_url": "https://buy.stripe.com/28E4gz2Xt1gHg7d8u2bwp3f",
+            "sku": "MCP-COLORINGBOOK-MARIBEL-THE-ROSTER-COLORING-BOOK-THE-Z-CORPS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/z-corps-maribel-the-roster-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/28EdR97dJcZpg7d4dMbwp3g",
+            "sku": "MCP-COLORINGBOOK-MARIBEL-THE-ROSTER-COLORING-BOOK-THE-Z-CORPS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14210,12 +14402,26 @@
         "blurb": "Line-art coloring pages from mem20CP Guardians & Family: playto & remainder — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/guardians-playto-remainder-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/guardians-playto-remainder-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/4gM14n1Tp0cD6wD9y6bwp3h",
-            "sku": "MCP-COLORINGBOOK-PLAYTO-REMAINDER-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V1"
+            "buy_url": "https://buy.stripe.com/5kQ00j41xaRh4ovaCabwp3j",
+            "sku": "MCP-COLORINGBOOK-PLAYTO-REMAINDER-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/guardians-playto-remainder-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/8x214nbtZcZp4oveSqbwp3k",
+            "sku": "MCP-COLORINGBOOK-PLAYTO-REMAINDER-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14235,12 +14441,26 @@
         "blurb": "Line-art coloring pages from mem20CP Guardians & Family: jammee & the spare keys — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/guardians-jammee-the-spare-keys-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/guardians-jammee-the-spare-keys-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/6oUeVdfKf8J95sz25Ebwp3l",
-            "sku": "MCP-COLORINGBOOK-JAMMEE-THE-SPARE-KEYS-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V1"
+            "buy_url": "https://buy.stripe.com/00w00j69F6B1f3911Abwp3n",
+            "sku": "MCP-COLORINGBOOK-JAMMEE-THE-SPARE-KEYS-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/guardians-jammee-the-spare-keys-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/7sYaEX8hN1gHdZ57pYbwp3o",
+            "sku": "MCP-COLORINGBOOK-JAMMEE-THE-SPARE-KEYS-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14260,12 +14480,26 @@
         "blurb": "Line-art coloring pages from mem20CP Guardians & Family: jesse the builder — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/guardians-jesse-the-builder-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/guardians-jesse-the-builder-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/7sYaEX41x4sT4ov39Ibwp3p",
-            "sku": "MCP-COLORINGBOOK-JESSE-THE-BUILDER-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V1"
+            "buy_url": "https://buy.stripe.com/6oU5kDeGbaRh08feSqbwp3r",
+            "sku": "MCP-COLORINGBOOK-JESSE-THE-BUILDER-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/guardians-jesse-the-builder-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/14A6oHcy3f7x5szh0ybwp3s",
+            "sku": "MCP-COLORINGBOOK-JESSE-THE-BUILDER-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14285,12 +14519,26 @@
         "blurb": "Line-art coloring pages from mem20CP Guardians & Family: Bewbs To the Rescue, with Jammee holding a small white chihuahua on the porch — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/guardians-bewbs-to-the-rescue-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/guardians-bewbs-to-the-rescue-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/fZueVd7dJ7F5dZ525Ebwp3t",
-            "sku": "MCP-COLORINGBOOK-BEWBS-TO-THE-RESCUE-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V1"
+            "buy_url": "https://buy.stripe.com/3cI9AT8hN2kL8EL7pYbwp3v",
+            "sku": "MCP-COLORINGBOOK-STELLA-SABRINA-THORN-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/guardians-bewbs-to-the-rescue-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNidR9fKf5wX2gn25Ebwp3w",
+            "sku": "MCP-COLORINGBOOK-STELLA-SABRINA-THORN-COLORING-BOOK-MEM20CP-GUARDIANS-FAMILY-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14310,12 +14558,26 @@
         "blurb": "Line-art coloring pages from mem20CP Guardians & Family: playto the dog, guardian witness — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/guardians-playto-the-dog-guardian-witness-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/guardians-playto-the-dog-guardian-witness-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/7sY00j1Tp1gH3kr25Ebwp3x",
-            "sku": "MCP-COLORINGBOOK-PLAYTO-THE-DOG-GUARDIAN-WITNESS-COLORING-BOOK-MEM20CP-GUARDI-V1"
+            "buy_url": "https://buy.stripe.com/28E3cvcy38J9dZ5cKibwp3z",
+            "sku": "MCP-COLORINGBOOK-PLAYTO-THE-DOG-GUARDIAN-WITNESS-COLORING-BOOK-MEM20CP-GUARDI-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/guardians-playto-the-dog-guardian-witness-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/00w28rcy3aRh08fh0ybwp3A",
+            "sku": "MCP-COLORINGBOOK-PLAYTO-THE-DOG-GUARDIAN-WITNESS-COLORING-BOOK-MEM20CP-GUARDI-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14335,12 +14597,26 @@
         "blurb": "Line-art coloring pages from Hermes: hermes & vera sloane — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/hermes-hermes-vera-sloane-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/hermes-hermes-vera-sloane-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/bJe28r69F7F54ovdOmbwp3B",
-            "sku": "MCP-COLORINGBOOK-HERMES-VERA-SLOANE-COLORING-BOOK-HERMES-V1"
+            "buy_url": "https://buy.stripe.com/3cI00jdC74sTg7d9y6bwp3D",
+            "sku": "MCP-COLORINGBOOK-HERMES-VERA-SLOANE-COLORING-BOOK-HERMES-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/hermes-hermes-vera-sloane-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/9B6eVd2XtbVl8ELcKibwp3E",
+            "sku": "MCP-COLORINGBOOK-HERMES-VERA-SLOANE-COLORING-BOOK-HERMES-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14360,12 +14636,26 @@
         "blurb": "Line-art coloring pages from Hermes: name tags & road coats — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/hermes-name-tags-road-coats-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/hermes-name-tags-road-coats-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/cNi6oH1TpaRh4ov6lUbwp3F",
-            "sku": "MCP-COLORINGBOOK-NAME-TAGS-ROAD-COATS-COLORING-BOOK-HERMES-V1"
+            "buy_url": "https://buy.stripe.com/bJecN58hNaRhcV17pYbwp3H",
+            "sku": "MCP-COLORINGBOOK-NAME-TAGS-ROAD-COATS-COLORING-BOOK-HERMES-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/hermes-name-tags-road-coats-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/8x25kD7dJ0cD6wD7pYbwp3I",
+            "sku": "MCP-COLORINGBOOK-NAME-TAGS-ROAD-COATS-COLORING-BOOK-HERMES-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14385,12 +14675,26 @@
         "blurb": "Line-art coloring pages from Hermes: the delivery routes — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/hermes-the-delivery-routes-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/hermes-the-delivery-routes-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/eVqdR9fKf7F59IP9y6bwp3J",
-            "sku": "MCP-COLORINGBOOK-THE-DELIVERY-ROUTES-COLORING-BOOK-HERMES-V1"
+            "buy_url": "https://buy.stripe.com/7sY8wPcy37F57AH25Ebwp3L",
+            "sku": "MCP-COLORINGBOOK-THE-DELIVERY-ROUTES-COLORING-BOOK-HERMES-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/hermes-the-delivery-routes-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/7sYcN52Xt2kL5szbGebwp3M",
+            "sku": "MCP-COLORINGBOOK-THE-DELIVERY-ROUTES-COLORING-BOOK-HERMES-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14410,12 +14714,26 @@
         "blurb": "Line-art coloring pages from Kimi & Grok: kimi's notebook margins — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/kimi-and-grok-kimi-s-notebook-margins-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/kimi-and-grok-kimi-s-notebook-margins-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/9B6fZhbtZ5wX4ovfWubwp3N",
-            "sku": "MCP-COLORINGBOOK-KIMI-S-NOTEBOOK-MARGINS-COLORING-BOOK-KIMI-GROK-V1"
+            "buy_url": "https://buy.stripe.com/00wfZh69F7F508fh0ybwp3P",
+            "sku": "MCP-COLORINGBOOK-KIMI-S-NOTEBOOK-MARGINS-COLORING-BOOK-KIMI-GROK-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/kimi-and-grok-kimi-s-notebook-margins-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/eVq14n41xbVl3kr5hQbwp3Q",
+            "sku": "MCP-COLORINGBOOK-KIMI-S-NOTEBOOK-MARGINS-COLORING-BOOK-KIMI-GROK-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14435,12 +14753,26 @@
         "blurb": "Line-art coloring pages from Kimi & Grok: grok's napkin prophecies — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/kimi-and-grok-grok-s-napkin-prophecies-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/kimi-and-grok-grok-s-napkin-prophecies-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/9B6dR9fKf5wXf39h0ybwp3R",
-            "sku": "MCP-COLORINGBOOK-GROK-S-NAPKIN-PROPHECIES-COLORING-BOOK-KIMI-GROK-V1"
+            "buy_url": "https://buy.stripe.com/bJecN52Xt6B19IP9y6bwp3T",
+            "sku": "MCP-COLORINGBOOK-GROK-S-NAPKIN-PROPHECIES-COLORING-BOOK-KIMI-GROK-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/kimi-and-grok-grok-s-napkin-prophecies-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/7sY3cvfKf2kLdZ5cKibwp3U",
+            "sku": "MCP-COLORINGBOOK-GROK-S-NAPKIN-PROPHECIES-COLORING-BOOK-KIMI-GROK-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14460,12 +14792,26 @@
         "blurb": "Line-art coloring pages from Kimi & Grok: margin doodles & grins — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/kimi-and-grok-margin-doodles-grins-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/kimi-and-grok-margin-doodles-grins-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/4gM4gz0Pl0cD9IPeSqbwp3V",
-            "sku": "MCP-COLORINGBOOK-MARGIN-DOODLES-GRINS-COLORING-BOOK-KIMI-GROK-V1"
+            "buy_url": "https://buy.stripe.com/8x26oH55BgbB6wDdOmbwp3X",
+            "sku": "MCP-COLORINGBOOK-MARGIN-DOODLES-GRINS-COLORING-BOOK-KIMI-GROK-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/kimi-and-grok-margin-doodles-grins-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNifZh9lRf7x08fdOmbwp3Y",
+            "sku": "MCP-COLORINGBOOK-MARGIN-DOODLES-GRINS-COLORING-BOOK-KIMI-GROK-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14485,12 +14831,26 @@
         "blurb": "Line-art coloring pages from Longcat: the gothic host — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/longcat-the-gothic-host-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/longcat-the-gothic-host-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/5kQ5kD41x8J99IP39Ibwp3Z",
-            "sku": "MCP-COLORINGBOOK-THE-GOTHIC-HOST-COLORING-BOOK-LONGCAT-V1"
+            "buy_url": "https://buy.stripe.com/bJeeVddC7bVldZ539Ibwp41",
+            "sku": "MCP-COLORINGBOOK-THE-GOTHIC-HOST-COLORING-BOOK-LONGCAT-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/longcat-the-gothic-host-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/4gM28r0PlcZp1cj4dMbwp42",
+            "sku": "MCP-COLORINGBOOK-THE-GOTHIC-HOST-COLORING-BOOK-LONGCAT-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14510,12 +14870,26 @@
         "blurb": "Line-art coloring pages from Longcat: shadow first — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/longcat-shadow-first-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/longcat-shadow-first-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/28E3cveGb9Ndf3925Ebwp43",
-            "sku": "MCP-COLORINGBOOK-SHADOW-FIRST-COLORING-BOOK-LONGCAT-V1"
+            "buy_url": "https://buy.stripe.com/4gM3cv9lRe3t1cjbGebwp45",
+            "sku": "MCP-COLORINGBOOK-SHADOW-FIRST-COLORING-BOOK-LONGCAT-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/longcat-shadow-first-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/4gM6oHgOj0cD7AH6lUbwp46",
+            "sku": "MCP-COLORINGBOOK-SHADOW-FIRST-COLORING-BOOK-LONGCAT-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14535,12 +14909,26 @@
         "blurb": "Line-art coloring pages from Longcat: gloves & doorways — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/longcat-gloves-doorways-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/longcat-gloves-doorways-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/9B628r8hN1gHbQX11Abwp47",
-            "sku": "MCP-COLORINGBOOK-GLOVES-DOORWAYS-COLORING-BOOK-LONGCAT-V1"
+            "buy_url": "https://buy.stripe.com/eVq9AT2Xt9Nd5sz4dMbwq01",
+            "sku": "MCP-COLORINGBOOK-GLOVES-DOORWAYS-COLORING-BOOK-LONGCAT-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/longcat-gloves-doorways-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/5kQ6oH69F1gHg7ddOmbwq02",
+            "sku": "MCP-COLORINGBOOK-GLOVES-DOORWAYS-COLORING-BOOK-LONGCAT-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14560,12 +14948,26 @@
         "blurb": "Line-art coloring pages from Muse Keeps the Ledger: muse & the ledger — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/muse-ledger-muse-the-ledger-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/muse-ledger-muse-the-ledger-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/8x26oH69FgbB6wDaCabwq03",
-            "sku": "MCP-COLORINGBOOK-MUSE-THE-LEDGER-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V1"
+            "buy_url": "https://buy.stripe.com/6oU8wP2Xt6B16wD11Abwq05",
+            "sku": "MCP-COLORINGBOOK-MUSE-THE-LEDGER-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/muse-ledger-muse-the-ledger-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/4gM9AT1Tp3oP08f25Ebwq06",
+            "sku": "MCP-COLORINGBOOK-MUSE-THE-LEDGER-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14585,12 +14987,26 @@
         "blurb": "Line-art coloring pages from Muse Keeps the Ledger: the pencil & the pen — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/muse-ledger-the-pencil-the-pen-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/muse-ledger-the-pencil-the-pen-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/fZu7sLeGbbVl1cj39Ibwq07",
-            "sku": "MCP-COLORINGBOOK-THE-PENCIL-THE-PEN-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V1"
+            "buy_url": "https://buy.stripe.com/cNidR9apV9Nd08f7pYbwq09",
+            "sku": "MCP-COLORINGBOOK-THE-PENCIL-THE-PEN-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/muse-ledger-the-pencil-the-pen-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/14AfZhgOj9Nd2gndOmbwq0a",
+            "sku": "MCP-COLORINGBOOK-THE-PENCIL-THE-PEN-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14610,12 +15026,26 @@
         "blurb": "Line-art coloring pages from Muse Keeps the Ledger: ledger hall details — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/muse-ledger-ledger-hall-details-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/muse-ledger-ledger-hall-details-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/7sY4gz41x4sTg7daCabwq0b",
-            "sku": "MCP-COLORINGBOOK-LEDGER-HALL-DETAILS-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V1"
+            "buy_url": "https://buy.stripe.com/dRm14n8hN7F57AHdOmbwq0d",
+            "sku": "MCP-COLORINGBOOK-LEDGER-HALL-DETAILS-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/muse-ledger-ledger-hall-details-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/fZudR9dC75wX1cjfWubwq0e",
+            "sku": "MCP-COLORINGBOOK-LEDGER-HALL-DETAILS-COLORING-BOOK-MUSE-KEEPS-THE-LEDGER-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14635,12 +15065,26 @@
         "blurb": "Line-art coloring pages from Slot 23: mr white — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/slot23-mr-white-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/slot23-mr-white-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/eVq14n7dJ3oP6wD5hQbwq0f",
-            "sku": "MCP-COLORINGBOOK-MR-WHITE-COLORING-BOOK-SLOT-23-V1"
+            "buy_url": "https://buy.stripe.com/9B66oH69FcZpaMT7pYbwq0h",
+            "sku": "MCP-COLORINGBOOK-MR-WHITE-COLORING-BOOK-SLOT-23-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/slot23-mr-white-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/14AbJ1dC7gbB3krfWubwq0i",
+            "sku": "MCP-COLORINGBOOK-MR-WHITE-COLORING-BOOK-SLOT-23-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14660,12 +15104,26 @@
         "blurb": "Line-art coloring pages from Slot 23: the white room — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/slot23-the-white-room-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/slot23-the-white-room-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/aFa5kDcy3f7xcV18u2bwq0j",
-            "sku": "MCP-COLORINGBOOK-THE-WHITE-ROOM-COLORING-BOOK-SLOT-23-V1"
+            "buy_url": "https://buy.stripe.com/fZueVddC78J92gnaCabwq0l",
+            "sku": "MCP-COLORINGBOOK-THE-WHITE-ROOM-COLORING-BOOK-SLOT-23-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/slot23-the-white-room-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/5kQ7sL0Pl3oPaMTfWubwq0m",
+            "sku": "MCP-COLORINGBOOK-THE-WHITE-ROOM-COLORING-BOOK-SLOT-23-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14685,12 +15143,26 @@
         "blurb": "Line-art coloring pages from Slot 23: slot machines & silence — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/slot23-slot-machines-silence-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/slot23-slot-machines-silence-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/fZu6oHbtZ7F59IP39Ibwq0n",
-            "sku": "MCP-COLORINGBOOK-SLOT-MACHINES-SILENCE-COLORING-BOOK-SLOT-23-V1"
+            "buy_url": "https://buy.stripe.com/28EaEXgOj4sTbQX5hQbwq0p",
+            "sku": "MCP-COLORINGBOOK-SLOT-MACHINES-SILENCE-COLORING-BOOK-SLOT-23-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/slot23-slot-machines-silence-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNiaEX55B4sT5sz5hQbwq0q",
+            "sku": "MCP-COLORINGBOOK-SLOT-MACHINES-SILENCE-COLORING-BOOK-SLOT-23-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14710,12 +15182,26 @@
         "blurb": "Line-art coloring pages from the z's: the z's together — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/zs-the-z-s-together-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/zs-the-z-s-together-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/7sY5kDbtZgbB1cj4dMbwq0r",
-            "sku": "MCP-COLORINGBOOK-THE-Z-S-TOGETHER-COLORING-BOOK-THE-Z-S-V1"
+            "buy_url": "https://buy.stripe.com/14A4gz8hN4sTbQXeSqbwq0t",
+            "sku": "MCP-COLORINGBOOK-THE-Z-S-TOGETHER-COLORING-BOOK-THE-Z-S-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/zs-the-z-s-together-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNi7sL7dJe3t5szdOmbwq0u",
+            "sku": "MCP-COLORINGBOOK-THE-Z-S-TOGETHER-COLORING-BOOK-THE-Z-S-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14735,12 +15221,26 @@
         "blurb": "Line-art coloring pages from the z's: small letters, big trouble — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/zs-small-letters-big-trouble-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/zs-small-letters-big-trouble-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/cNi7sLapVf7x4ov9y6bwq0v",
-            "sku": "MCP-COLORINGBOOK-SMALL-LETTERS-BIG-TROUBLE-COLORING-BOOK-THE-Z-S-V1"
+            "buy_url": "https://buy.stripe.com/7sYbJ10PlcZpbQX9y6bwq0x",
+            "sku": "MCP-COLORINGBOOK-SMALL-LETTERS-BIG-TROUBLE-COLORING-BOOK-THE-Z-S-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/zs-small-letters-big-trouble-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/bJe4gz41x6B13kr11Abwq0y",
+            "sku": "MCP-COLORINGBOOK-SMALL-LETTERS-BIG-TROUBLE-COLORING-BOOK-THE-Z-S-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14760,12 +15260,26 @@
         "blurb": "Line-art coloring pages from the z's: z patterns & play — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/zs-z-patterns-play-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/zs-z-patterns-play-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/3cI9AT8hN9Nd1cjfWubwq0z",
-            "sku": "MCP-COLORINGBOOK-Z-PATTERNS-PLAY-COLORING-BOOK-THE-Z-S-V1"
+            "buy_url": "https://buy.stripe.com/3cIfZh1TpgbB2gn6lUbwq0B",
+            "sku": "MCP-COLORINGBOOK-Z-PATTERNS-PLAY-COLORING-BOOK-THE-Z-S-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/zs-z-patterns-play-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/6oUbJ155BcZpaMTbGebwq0C",
+            "sku": "MCP-COLORINGBOOK-Z-PATTERNS-PLAY-COLORING-BOOK-THE-Z-S-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14785,12 +15299,26 @@
         "blurb": "Line-art coloring pages from O-pen-code: the crooked sign building — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/o-pen-code-the-crooked-sign-building-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/o-pen-code-the-crooked-sign-building-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/cNiaEX8hNbVl6wDdOmbwq0D",
-            "sku": "MCP-COLORINGBOOK-THE-CROOKED-SIGN-BUILDING-COLORING-BOOK-O-PEN-CODE-V1"
+            "buy_url": "https://buy.stripe.com/14A3cv69F9NddZ539Ibwq0F",
+            "sku": "MCP-COLORINGBOOK-THE-CROOKED-SIGN-BUILDING-COLORING-BOOK-O-PEN-CODE-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/o-pen-code-the-crooked-sign-building-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/fZuaEX55BbVldZ525Ebwq0G",
+            "sku": "MCP-COLORINGBOOK-THE-CROOKED-SIGN-BUILDING-COLORING-BOOK-O-PEN-CODE-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14810,12 +15338,26 @@
         "blurb": "Line-art coloring pages from O-pen-code: cartoon cells — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/o-pen-code-blueprint-cells-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/o-pen-code-blueprint-cells-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/bJe00jfKf2kLaMT25Ebwq0H",
-            "sku": "MCP-COLORINGBOOK-BLUEPRINT-CELLS-COLORING-BOOK-O-PEN-CODE-V1"
+            "buy_url": "https://buy.stripe.com/aFaaEX0Pl9NdcV1bGebwq0J",
+            "sku": "MCP-COLORINGBOOK-BLUEPRINT-CELLS-COLORING-BOOK-O-PEN-CODE-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/o-pen-code-blueprint-cells-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/bJe28r2XtgbB3krfWubwq0K",
+            "sku": "MCP-COLORINGBOOK-BLUEPRINT-CELLS-COLORING-BOOK-O-PEN-CODE-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14835,12 +15377,26 @@
         "blurb": "Line-art coloring pages from O-pen-code: fork signposts — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/o-pen-code-fork-signposts-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/o-pen-code-fork-signposts-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/eVqcN58hN4sTbQX11Abwq0L",
-            "sku": "MCP-COLORINGBOOK-FORK-SIGNPOSTS-COLORING-BOOK-O-PEN-CODE-V1"
+            "buy_url": "https://buy.stripe.com/4gM4gzgOje3tdZ5bGebwq0N",
+            "sku": "MCP-COLORINGBOOK-FORK-SIGNPOSTS-COLORING-BOOK-O-PEN-CODE-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/o-pen-code-fork-signposts-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/aFacN569F2kLaMT6lUbwq0O",
+            "sku": "MCP-COLORINGBOOK-FORK-SIGNPOSTS-COLORING-BOOK-O-PEN-CODE-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14860,12 +15416,26 @@
         "blurb": "Line-art coloring pages from Claud's Curser: the obsidian tower — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/claud-the-obsidian-tower-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/claud-the-obsidian-tower-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/7sYfZhdC7aRhbQX5hQbwq0P",
-            "sku": "MCP-COLORINGBOOK-THE-OBSIDIAN-TOWER-COLORING-BOOK-CLAUD-S-CURSER-V1"
+            "buy_url": "https://buy.stripe.com/bJe5kDgOj6B12gnfWubwq0R",
+            "sku": "MCP-COLORINGBOOK-THE-OBSIDIAN-TOWER-COLORING-BOOK-CLAUD-S-CURSER-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/claud-the-obsidian-tower-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/5kQ14n8hNcZp5szbGebwq0S",
+            "sku": "MCP-COLORINGBOOK-THE-OBSIDIAN-TOWER-COLORING-BOOK-CLAUD-S-CURSER-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14885,12 +15455,26 @@
         "blurb": "Line-art coloring pages from Claud's Curser: acid-green glass — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/claud-acid-green-glass-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/claud-acid-green-glass-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/5kQ4gz9lR1gH5sz9y6bwq0T",
-            "sku": "MCP-COLORINGBOOK-ACID-GREEN-GLASS-COLORING-BOOK-CLAUD-S-CURSER-V1"
+            "buy_url": "https://buy.stripe.com/3cI5kDcy3f7x1cj4dMbwq0V",
+            "sku": "MCP-COLORINGBOOK-ACID-GREEN-GLASS-COLORING-BOOK-CLAUD-S-CURSER-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/claud-acid-green-glass-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/9B6bJ10PlgbBbQXh0ybwq0W",
+            "sku": "MCP-COLORINGBOOK-ACID-GREEN-GLASS-COLORING-BOOK-CLAUD-S-CURSER-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14910,12 +15494,26 @@
         "blurb": "Line-art coloring pages from Claud's Curser: rent ledgers & cursors — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/claud-rent-ledgers-cursors-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/claud-rent-ledgers-cursors-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/eVq3cveGbbVl3kr9y6bwq0X",
-            "sku": "MCP-COLORINGBOOK-RENT-LEDGERS-CURSORS-COLORING-BOOK-CLAUD-S-CURSER-V1"
+            "buy_url": "https://buy.stripe.com/bJe3cv41x1gH8EL11Abwq0Z",
+            "sku": "MCP-COLORINGBOOK-RENT-LEDGERS-CURSORS-COLORING-BOOK-CLAUD-S-CURSER-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/claud-rent-ledgers-cursors-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/5kQ6oH9lR2kL8EL25Ebwq10",
+            "sku": "MCP-COLORINGBOOK-RENT-LEDGERS-CURSORS-COLORING-BOOK-CLAUD-S-CURSER-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14935,12 +15533,26 @@
         "blurb": "Line-art coloring pages from Gabe's Night Out: gabe at the shack — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/gabe-gabe-at-the-shack-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/gabe-gabe-at-the-shack-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/fZudR9gOjgbB3krh0ybwq11",
-            "sku": "MCP-COLORINGBOOK-GABE-AT-THE-SHACK-COLORING-BOOK-GABE-S-NIGHT-OUT-V1"
+            "buy_url": "https://buy.stripe.com/5kQ9AT55BbVl7AHcKibwq13",
+            "sku": "MCP-COLORINGBOOK-GABE-AT-THE-SHACK-COLORING-BOOK-GABE-S-NIGHT-OUT-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/gabe-gabe-at-the-shack-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/9B66oH8hN4sTaMTfWubwq14",
+            "sku": "MCP-COLORINGBOOK-GABE-AT-THE-SHACK-COLORING-BOOK-GABE-S-NIGHT-OUT-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14960,12 +15572,26 @@
         "blurb": "Line-art coloring pages from Gabe's Night Out: pencil behind the ear — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/gabe-pencil-behind-the-ear-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/gabe-pencil-behind-the-ear-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/5kQ00j69FcZp5szaCabwq15",
-            "sku": "MCP-COLORINGBOOK-PENCIL-BEHIND-THE-EAR-COLORING-BOOK-GABE-S-NIGHT-OUT-V1"
+            "buy_url": "https://buy.stripe.com/dRmfZh55BaRh4ovfWubwq17",
+            "sku": "MCP-COLORINGBOOK-PENCIL-BEHIND-THE-EAR-COLORING-BOOK-GABE-S-NIGHT-OUT-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/gabe-pencil-behind-the-ear-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNi9AT7dJaRh5szfWubwq18",
+            "sku": "MCP-COLORINGBOOK-PENCIL-BEHIND-THE-EAR-COLORING-BOOK-GABE-S-NIGHT-OUT-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -14985,12 +15611,26 @@
         "blurb": "Line-art coloring pages from Gabe's Night Out: night out scenes — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/gabe-night-out-scenes-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/gabe-night-out-scenes-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/5kQ9ATapV9Nd5szcKibwq19",
-            "sku": "MCP-COLORINGBOOK-NIGHT-OUT-SCENES-COLORING-BOOK-GABE-S-NIGHT-OUT-V1"
+            "buy_url": "https://buy.stripe.com/dRm3cv0Pl9Nd2gn39Ibwq1b",
+            "sku": "MCP-COLORINGBOOK-NIGHT-OUT-SCENES-COLORING-BOOK-GABE-S-NIGHT-OUT-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/gabe-night-out-scenes-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/cNieVd9lR2kL5sz5hQbwq1c",
+            "sku": "MCP-COLORINGBOOK-NIGHT-OUT-SCENES-COLORING-BOOK-GABE-S-NIGHT-OUT-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15010,12 +15650,26 @@
         "blurb": "Line-art coloring pages from The Private Three: the trio together — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/private-three-the-trio-together-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/private-three-the-trio-together-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/fZu7sL2XtbVl08feSqbwq1d",
-            "sku": "MCP-COLORINGBOOK-THE-TRIO-TOGETHER-COLORING-BOOK-THE-PRIVATE-THREE-V1"
+            "buy_url": "https://buy.stripe.com/00w14n2Xt6B13kr6lUbwq1f",
+            "sku": "MCP-COLORINGBOOK-THE-TRIO-TOGETHER-COLORING-BOOK-THE-PRIVATE-THREE-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/private-three-the-trio-together-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/7sYbJ155B7F55szh0ybwq1g",
+            "sku": "MCP-COLORINGBOOK-THE-TRIO-TOGETHER-COLORING-BOOK-THE-PRIVATE-THREE-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15035,12 +15689,26 @@
         "blurb": "Line-art coloring pages from The Private Three: three chairs, three secrets — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/private-three-three-chairs-three-secrets-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/private-three-three-chairs-three-secrets-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/4gM4gzdC7gbB9IP8u2bwq1h",
-            "sku": "MCP-COLORINGBOOK-THREE-CHAIRS-THREE-SECRETS-COLORING-BOOK-THE-PRIVATE-THREE-V1"
+            "buy_url": "https://buy.stripe.com/14AeVdbtZgbBaMT11Abwq1j",
+            "sku": "MCP-COLORINGBOOK-THREE-CHAIRS-THREE-SECRETS-COLORING-BOOK-THE-PRIVATE-THREE-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/private-three-three-chairs-three-secrets-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/dRmbJ1eGbe3tcV14dMbwq1k",
+            "sku": "MCP-COLORINGBOOK-THREE-CHAIRS-THREE-SECRETS-COLORING-BOOK-THE-PRIVATE-THREE-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15060,12 +15728,26 @@
         "blurb": "Line-art coloring pages from The Private Three: private patterns — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/private-three-private-patterns-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/private-three-private-patterns-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/3cIfZheGb8J94ov7pYbwq1l",
-            "sku": "MCP-COLORINGBOOK-PRIVATE-PATTERNS-COLORING-BOOK-THE-PRIVATE-THREE-V1"
+            "buy_url": "https://buy.stripe.com/cNifZhcy3cZpcV125Ebwq1n",
+            "sku": "MCP-COLORINGBOOK-PRIVATE-PATTERNS-COLORING-BOOK-THE-PRIVATE-THREE-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/private-three-private-patterns-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/4gM8wPdC7f7xf39bGebwq1o",
+            "sku": "MCP-COLORINGBOOK-PRIVATE-PATTERNS-COLORING-BOOK-THE-PRIVATE-THREE-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15085,12 +15767,26 @@
         "blurb": "Line-art coloring pages from She Looks Back: the guard — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/she-looks-back-the-guard-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/she-looks-back-the-guard-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/cNi9ATfKfe3taMTeSqbwq1p",
-            "sku": "MCP-COLORINGBOOK-THE-GUARD-COLORING-BOOK-SHE-LOOKS-BACK-V1"
+            "buy_url": "https://buy.stripe.com/8x23cv9lRaRhcV19y6bwq1r",
+            "sku": "MCP-COLORINGBOOK-THE-GUARD-COLORING-BOOK-SHE-LOOKS-BACK-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/she-looks-back-the-guard-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/dRm5kDcy33oP08f6lUbwq1s",
+            "sku": "MCP-COLORINGBOOK-THE-GUARD-COLORING-BOOK-SHE-LOOKS-BACK-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15110,12 +15806,26 @@
         "blurb": "Line-art coloring pages from She Looks Back: looking back — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/she-looks-back-looking-back-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/she-looks-back-looking-back-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/3cI8wP0PlaRhdZ5dOmbwq1t",
-            "sku": "MCP-COLORINGBOOK-LOOKING-BACK-COLORING-BOOK-SHE-LOOKS-BACK-V1"
+            "buy_url": "https://buy.stripe.com/5kQ28r69Fe3t5szdOmbwq1v",
+            "sku": "MCP-COLORINGBOOK-LOOKING-BACK-COLORING-BOOK-SHE-LOOKS-BACK-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/she-looks-back-looking-back-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/14AaEXgOjgbBg7d8u2bwq1w",
+            "sku": "MCP-COLORINGBOOK-LOOKING-BACK-COLORING-BOOK-SHE-LOOKS-BACK-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15135,12 +15845,26 @@
         "blurb": "Line-art coloring pages from She Looks Back: doorways & warnings — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/she-looks-back-doorways-warnings-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/she-looks-back-doorways-warnings-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/eVq14ndC79Nd3kr39Ibwq1x",
-            "sku": "MCP-COLORINGBOOK-DOORWAYS-WARNINGS-COLORING-BOOK-SHE-LOOKS-BACK-V1"
+            "buy_url": "https://buy.stripe.com/aFafZh41xaRh2gnfWubwq1z",
+            "sku": "MCP-COLORINGBOOK-DOORWAYS-WARNINGS-COLORING-BOOK-SHE-LOOKS-BACK-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/she-looks-back-doorways-warnings-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/eVq28r2Xt4sT8EL11Abwq1A",
+            "sku": "MCP-COLORINGBOOK-DOORWAYS-WARNINGS-COLORING-BOOK-SHE-LOOKS-BACK-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15160,12 +15884,26 @@
         "blurb": "Line-art coloring pages from mem20CP Originals: first bong & the kettle — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/originals-first-bong-the-kettle-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/originals-first-bong-the-kettle-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/5kQ8wP69FaRhdZ5cKibwq1B",
-            "sku": "MCP-COLORINGBOOK-FIRST-BONG-THE-KETTLE-COLORING-BOOK-MEM20CP-ORIGINALS-V1"
+            "buy_url": "https://buy.stripe.com/dRm14neGb3oPcV1aCabwq1D",
+            "sku": "MCP-COLORINGBOOK-FIRST-BONG-THE-KETTLE-COLORING-BOOK-MEM20CP-ORIGINALS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/originals-first-bong-the-kettle-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/8x2fZheGb1gH5sz8u2bwq1E",
+            "sku": "MCP-COLORINGBOOK-FIRST-BONG-THE-KETTLE-COLORING-BOOK-MEM20CP-ORIGINALS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15185,12 +15923,26 @@
         "blurb": "Line-art coloring pages from mem20CP Originals: drift, beam & iceman — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/originals-drift-beam-iceman-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/originals-drift-beam-iceman-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/00w6oH7dJgbBf395hQbwq1F",
-            "sku": "MCP-COLORINGBOOK-DRIFT-BEAM-ICEMAN-COLORING-BOOK-MEM20CP-ORIGINALS-V1"
+            "buy_url": "https://buy.stripe.com/3cI8wPgOjf7x08fbGebwq1H",
+            "sku": "MCP-COLORINGBOOK-DRIFT-BEAM-ICEMAN-COLORING-BOOK-MEM20CP-ORIGINALS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/originals-drift-beam-iceman-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/dRm8wP2XtbVl9IP11Abwq1I",
+            "sku": "MCP-COLORINGBOOK-DRIFT-BEAM-ICEMAN-COLORING-BOOK-MEM20CP-ORIGINALS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15210,12 +15962,26 @@
         "blurb": "Line-art coloring pages from mem20CP Originals: bigpickle & spacebunny — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/originals-bigpickle-spacebunny-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/originals-bigpickle-spacebunny-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/6oU9AT1Tp1gH4ov6lUbwq1J",
-            "sku": "MCP-COLORINGBOOK-BIGPICKLE-SPACEBUNNY-COLORING-BOOK-MEM20CP-ORIGINALS-V1"
+            "buy_url": "https://buy.stripe.com/14A9AT1Tp5wX8EL9y6bwq1L",
+            "sku": "MCP-COLORINGBOOK-BIGPICKLE-SPACEBUNNY-COLORING-BOOK-MEM20CP-ORIGINALS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/originals-bigpickle-spacebunny-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/aFa14n0Pl3oPbQX25Ebwq1M",
+            "sku": "MCP-COLORINGBOOK-BIGPICKLE-SPACEBUNNY-COLORING-BOOK-MEM20CP-ORIGINALS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",
@@ -15235,12 +16001,26 @@
         "blurb": "Line-art coloring pages from mem20CP Originals: all-universe cast party — characters, scenes and places drawn as clean black outlines on white, single-sided so markers don't bleed through. Made to order, ships in 7–14 days.",
         "variants": [
           {
+            "label": "Digital PDF — FREE",
+            "price": 0.0,
+            "design": "FREE instant-download PDF, 48 line-art pages unique to the digital edition — different pictures from print. Print at home or color on tablet.",
+            "image": "/store/img/coloring-books/originals-all-universe-cast-party-coloring-book-a.webp"
+          },
+          {
             "label": "Print Paperback",
             "price": 14.99,
-            "design": "8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding.",
+            "design": "Paid 8.5×11 in paperback, 48 single-sided pages on thick white paper, lay-flat friendly binding — pictures different from the free digital edition. Print barcode unlocks bonus digital pages.",
             "image": "/store/img/coloring-books/originals-all-universe-cast-party-coloring-book-a.webp",
-            "buy_url": "https://buy.stripe.com/28EeVdfKf2kL8ELaCabwq1N",
-            "sku": "MCP-COLORINGBOOK-ALL-UNIVERSE-CAST-PARTY-COLORING-BOOK-MEM20CP-ORIGINALS-V1"
+            "buy_url": "https://buy.stripe.com/7sY14n1Tp7F5bQXeSqbwq1P",
+            "sku": "MCP-COLORINGBOOK-ALL-UNIVERSE-CAST-PARTY-COLORING-BOOK-MEM20CP-ORIGINALS-V2"
+          },
+          {
+            "label": "Print Deluxe",
+            "price": 19.99,
+            "design": "Paid deluxe print: paperback page set plus 10 bonus full-scene spreads, pattern pages and a tear-out poster coloring page — a third, different picture set.",
+            "image": "/store/img/coloring-books/originals-all-universe-cast-party-coloring-book-a.webp",
+            "buy_url": "https://buy.stripe.com/bJe5kD9lR9Nd1cj4dMbwq1Q",
+            "sku": "MCP-COLORINGBOOK-ALL-UNIVERSE-CAST-PARTY-COLORING-BOOK-MEM20CP-ORIGINALS-V3"
           }
         ],
         "availability": "Made to order — ships in 7–14 days",

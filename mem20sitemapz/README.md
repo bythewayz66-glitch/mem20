@@ -156,7 +156,7 @@ sensitive, run `mem20secretz` against the extracted tree.
 python3 -m pytest tests -q
 ```
 
-57 tests, all bounded: fake process tables, a fake clock, and a synthetic sqlite
+59 tests, all bounded: fake process tables, a fake clock, and a synthetic sqlite
 `part` table. No real sleeps, no live process dependencies.
 
 ## Rebuilding the index

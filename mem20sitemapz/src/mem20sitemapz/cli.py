@@ -103,10 +103,18 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     index_dir = Path(args.index_dir)
     index_dir.mkdir(parents=True, exist_ok=True)
-    json_path, _, _ = _index_paths(index_dir)
+    json_path, md_path, _ = _index_paths(index_dir)
     json_path.write_text(json.dumps(index, indent=2, sort_keys=True), encoding="utf-8")
+    # The tree may be root-owned (jnet1's /opt/mem20 is, and the refresh
+    # login cannot write its SITEMAP.md). The index JSON is the product;
+    # the markdown falls back to the index dir instead of crashing the
+    # build after the JSON already landed.
     root_md = root / "SITEMAP.md"
-    root_md.write_text(report.render_markdown(index), encoding="utf-8")
+    try:
+        root_md.write_text(report.render_markdown(index), encoding="utf-8")
+    except OSError:
+        md_path.write_text(report.render_markdown(index), encoding="utf-8")
+        root_md = md_path
     print(report.render_terminal(index))
     if added:
         print(f"extra roots {' '.join(added)}")

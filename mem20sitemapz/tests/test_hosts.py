@@ -221,3 +221,24 @@ def test_probe_binaries_local_finds_engine_executables(tmp_path):
     kiln.chmod(0o755)
     (tmp_path / "mem20kilnz" / "mod.py").write_text("x = 1\n", encoding="utf-8")
     assert hosts.probe_binaries_local(tmp_path) == {"mem20kilnz": ["engine/kiln"]}
+
+
+def test_remote_command_prefers_installed_sitemap_over_tree_source():
+    # jnet1's tree sitemapz source is unreadable by the refresh login;
+    # the installed copy in the login's home must win.
+    cmd = hosts.remote_refresh_command(JNET1)
+    assert cmd.index("~/.local/bin/sitemap") < cmd.index("mem20sitemapz/src")
+
+
+def test_build_survives_unwritable_root_sitemap_md(tmp_path):
+    # Root-owned tree (jnet1): SITEMAP.md at the root cannot be written.
+    # The build must still succeed and land the markdown in the index dir.
+    root = tmp_path / "tree"
+    _tree(root, ["mem20ops"])
+    (root / "SITEMAP.md").mkdir()  # write_text on a directory raises OSError
+    index_dir = tmp_path / "idx"
+    rc = cli.main(["build", "--root", str(root), "--index-dir", str(index_dir),
+                   "--no-extra-roots"])
+    assert rc == 0
+    assert (index_dir / "sitemap.json").is_file()
+    assert (index_dir / "SITEMAP.md").is_file()

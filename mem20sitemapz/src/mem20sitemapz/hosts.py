@@ -198,16 +198,20 @@ def remote_refresh_command(host: HostSpec) -> str:
     """Shell run on the remote server: regenerate its index, print it as JSON.
 
     Build chatter goes to stderr so stdout is pure JSON. The index is written
-    under the login's home because the tree itself may be root-owned. The
-    tree's own sitemapz source is preferred so the remote index describes
-    the remote tree with the remote code; an installed `sitemap` is the
-    fallback. The executable probe rides along after a marker line.
+    under the login's home because the tree itself may be root-owned. An
+    installed `sitemap` in the login's home is preferred: on jnet1 the
+    tree's own sitemapz source is not readable by the refresh login
+    (policy.py is root-owned 664), so preferring the tree made every
+    refresh fail there. The tree source is the fallback, then PATH.
+    The executable probe rides along after a marker line.
     """
     root = shlex.quote(host.root)
     index_dir = REMOTE_INDEX_DIR
     return (
         f"mkdir -p {index_dir} && "
-        f"if [ -d {root}/mem20sitemapz/src ]; then "
+        f"if [ -x ~/.local/bin/sitemap ]; then "
+        f"~/.local/bin/sitemap build --root {root} --index-dir {index_dir} >&2; "
+        f"elif [ -d {root}/mem20sitemapz/src ]; then "
         f"PYTHONPATH={root}/mem20sitemapz/src python3 -m mem20sitemapz build "
         f"--root {root} --index-dir {index_dir} >&2; "
         f"else sitemap build --root {root} --index-dir {index_dir} >&2; fi && "

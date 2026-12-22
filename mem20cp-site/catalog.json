@@ -2169,6 +2169,11 @@
         "blurb": "Every comic's cast on the shelf, sorted by comic."
       },
       {
+        "slug": "jesses-personal-collection",
+        "title": "Jesse's Personal Collection",
+        "blurb": "Every item in this collection was hand designed by the founder himself. With Playto's assistance."
+      },
+      {
         "slug": "print-posters",
         "title": "Print & Posters",
         "blurb": "Print comics, collector editions, posters, canvas and shelf packages. Print barcodes unlock the PDF and audiobook free."
@@ -18249,6 +18254,140 @@
         "image": "/store/img/lunch-boxes-backpacks/originals-all-universe-cast-party-backpack-a.webp",
         "buy_url": "https://buy.stripe.com/cNiaEX55B4sT4ov4dMbwr0T",
         "sku": "MCP-LUNCHBOXESBA-ALL-UNIVERSE-CAST-PARTY-BACKPACK-MEM20CP-ORIGINALS"
+      },
+      {
+        "name": "Slot 23 Ball — 18in",
+        "slug": "slot-23-ball-18in",
+        "category": "jesses-personal-collection",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "Figurine 18in diameter",
+        "price": 34.99,
+        "blurb": "18-inch diameter metal sphere covered in thousands of tiny drawers with glowing green veins. Drawer 23 hangs open, clearly labeled, green glow inside; current Jesse and future cyborg Jesse meet at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+        "variants": [
+          {
+            "label": "Design A — Studio",
+            "design": "18-inch diameter metal sphere covered in thousands of tiny drawers with glowing green veins. Drawer 23 hangs open, clearly labeled, green glow inside; current Jesse and future cyborg Jesse meet at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 34.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-18in-b.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-18IN-A"
+          },
+          {
+            "label": "Design B — Scale",
+            "design": "18-inch diameter metal sphere covered in thousands of tiny drawers with glowing green veins. Drawer 23 hangs open, clearly labeled, green glow inside; current Jesse and future cyborg Jesse meet at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 34.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-18in-a.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-18IN-B"
+          },
+          {
+            "label": "Design C — Room",
+            "design": "18-inch diameter metal sphere covered in thousands of tiny drawers with glowing green veins. Drawer 23 hangs open, clearly labeled, green glow inside; current Jesse and future cyborg Jesse meet at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 34.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-18in-c.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-18IN-C"
+          }
+        ],
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "image": "/store/img/jesses-personal-collection/slot23-ball-18in-b.webp",
+        "sku": "MCP-PERSONAL-SLOT-23-BALL-18IN"
+      },
+      {
+        "name": "Slot 23 Ball — Sydney (blue) 10.8in",
+        "slug": "slot-23-ball-sydney",
+        "category": "jesses-personal-collection",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "Figurine 10.8in diameter",
+        "price": 24.99,
+        "blurb": "Sydney edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing blue veins. Drawer JM hangs open, clearly labeled, blue glow inside; Muse and Jammee stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+        "variants": [
+          {
+            "label": "Design A — Studio",
+            "design": "Sydney edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing blue veins. Drawer JM hangs open, clearly labeled, blue glow inside; Muse and Jammee stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 24.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-sydney-a.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-SYDNEY-A"
+          },
+          {
+            "label": "Design B — Three-quarter",
+            "design": "Sydney edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing blue veins. Drawer JM hangs open, clearly labeled, blue glow inside; Muse and Jammee stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 24.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-sydney-b.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-SYDNEY-B"
+          },
+          {
+            "label": "Design C — Room",
+            "design": "Sydney edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing blue veins. Drawer JM hangs open, clearly labeled, blue glow inside; Muse and Jammee stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 24.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-sydney-c.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-SYDNEY-C"
+          }
+        ],
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "image": "/store/img/jesses-personal-collection/slot23-ball-sydney-a.webp",
+        "sku": "MCP-PERSONAL-SLOT-23-BALL-SYDNEY"
+      },
+      {
+        "name": "Slot 23 Ball — JNet (red) 10.8in",
+        "slug": "slot-23-ball-jnet",
+        "category": "jesses-personal-collection",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "Figurine 10.8in diameter",
+        "price": 24.99,
+        "blurb": "JNet edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing red veins. Drawer 42 hangs open, clearly labeled, red glow inside; Gabe and Playto stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+        "variants": [
+          {
+            "label": "Design A — Studio",
+            "design": "JNet edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing red veins. Drawer 42 hangs open, clearly labeled, red glow inside; Gabe and Playto stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 24.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-jnet-a.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-JNET-A"
+          },
+          {
+            "label": "Design B — Three-quarter",
+            "design": "JNet edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing red veins. Drawer 42 hangs open, clearly labeled, red glow inside; Gabe and Playto stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 24.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-jnet-b.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-JNET-B"
+          },
+          {
+            "label": "Design C — Room",
+            "design": "JNet edition at 60% scale: 10.8-inch metal sphere of thousands of tiny drawers with glowing red veins. Drawer 42 hangs open, clearly labeled, red glow inside; Gabe and Playto stand at the open drawer. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 24.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-jnet-c.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-JNET-C"
+          }
+        ],
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "image": "/store/img/jesses-personal-collection/slot23-ball-jnet-a.webp",
+        "sku": "MCP-PERSONAL-SLOT-23-BALL-JNET"
+      },
+      {
+        "name": "Slot 23 Ball — All Three Bundle",
+        "slug": "slot-23-ball-bundle",
+        "category": "jesses-personal-collection",
+        "comic": "slot-23-the-white",
+        "comic_title": "Slot 23: The White",
+        "kind": "Bundle — 18in + Sydney + JNet",
+        "price": 74.99,
+        "blurb": "All three Slot 23 Balls together: the 18-inch flagship with drawer 23 open, Sydney blue 10.8-inch with drawer JM open, and JNet red 10.8-inch with drawer 42 open. $74.99 for all three. Hand designed by the founder himself, with Playto's assistance.",
+        "variants": [
+          {
+            "label": "All three on a table top",
+            "design": "All three Slot 23 Balls together: the 18-inch flagship with drawer 23 open, Sydney blue 10.8-inch with drawer JM open, and JNet red 10.8-inch with drawer 42 open. $74.99 for all three. Hand designed by the founder himself, with Playto's assistance.",
+            "price": 74.99,
+            "image": "/store/img/jesses-personal-collection/slot23-ball-bundle-tri.webp",
+            "sku": "MCP-PERSONAL-SLOT-23-BALL-BUNDLE-A"
+          }
+        ],
+        "availability": "Kickstarter live · made to order",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "image": "/store/img/jesses-personal-collection/slot23-ball-bundle-tri.webp",
+        "sku": "MCP-PERSONAL-SLOT-23-BALL-BUNDLE"
       }
     ],
     "kickstarter": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",

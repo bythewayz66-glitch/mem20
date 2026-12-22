@@ -799,6 +799,12 @@ def category_description(cat, category):
                 f'{len(figs) * len(variants)} pose choices. {height_txt}. '
                 f'Three different poses: {poses}.'
                 + (f' Sets priced as sets: {sets}; singles sold separately.' if sets else ''))
+    if slug == "jesses-personal-collection":
+        prods = store_products(cat, slug)
+        prices = [p["price"] for p in prods]
+        return (f'{category["blurb"]} {len(prods)} pieces — the Slot 23 Balls: '
+                f'18-inch flagship, Sydney and JNet at 60% scale, or all three '
+                f'as a bundle. Prices ${min(prices):.2f}–${max(prices):.2f}.')
     prods = store_products(cat, slug)
     prices = [v["price"] for p in prods for v in p.get("variants", []) if v["price"] > 0]
     comics = len(store_comics(cat, slug))
@@ -973,7 +979,7 @@ def render_store_comic(cat, category, comic, title):
         (f'/store/{category["slug"]}/{comic}/', title))}
   <section>
     <h2>{esc(title)} — {esc(category["title"])}</h2>
-    <p class="sec-lede">{len(products)} products, three distinct designs each.</p>
+    <p class="sec-lede">{len(products)} products{' — hand designed by the founder himself, with Playto\'s assistance' if category["slug"]=="jesses-personal-collection" else ', three distinct designs each'}.</p>
     <input class="search" type="search" placeholder="Search {esc(title)}…" aria-label="Search products">
     <div class="grid">
 {cards}
@@ -1049,6 +1055,14 @@ def render_figurines_index(cat):
   <section>
     <h2>Figurines</h2>
     <p class="sec-lede">{esc(category_description(cat, next(c for c in st["categories"] if c["slug"] == "figurines")))}</p>
+    <div class="card">
+      <span class="badge">Featured · Jesse's Personal Collection</span>
+      <a href="/store/jesses-personal-collection/slot-23-the-white/slot-23-ball-bundle/"><img src="/store/img/jesses-personal-collection/slot23-ball-bundle-tri.webp" alt="All three Slot 23 Balls on a table top" style="width:100%;border-radius:16px"></a>
+      <h3><a href="/store/jesses-personal-collection/slot-23-the-white/slot-23-ball-bundle/">Slot 23 Ball — All Three Bundle</a></h3>
+      <p>Every item in this collection was hand designed by the founder himself. With Playto's assistance.</p>
+      <div class="price">$74.99</div>
+      <p><a class="btn" href="/store/jesses-personal-collection/">Shop Jesse's Personal Collection</a></p>
+    </div>
     <div class="explore">
 {tiles}
     </div>
@@ -1269,14 +1283,17 @@ def validate(cat):
         if slug in ("figurines", "novels", "subscriptions"):
             continue
         prods = store_products(cat, slug)
-        expected = {"novelty": 44, "personalized": 40}.get(slug, 50)
+        expected = {"novelty": 44, "personalized": 40, "jesses-personal-collection": 4}.get(slug, 50)
         if len(prods) != expected:
             problems.append(f"store category {slug} must have {expected} products, got {len(prods)}")
         pslugs = [p["slug"] for p in prods]
         if len(pslugs) != len(set(pslugs)):
             problems.append(f"duplicate product slug in {slug}")
         for p in prods:
-            if len(p.get("variants", [])) != 3:
+            if slug == "jesses-personal-collection":
+                if not p.get("variants"):
+                    problems.append(f'product needs variants: {p["name"]}')
+            elif len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
             for v in p.get("variants", []):
                 if not v.get("image"):
@@ -1389,11 +1406,11 @@ def validate(cat):
             HERE, p["image"].lstrip("/")), "rb").read()).hexdigest(), None) \
             if p.get("image") and os.path.isfile(os.path.join(HERE, p["image"].lstrip("/"))) \
             and os.path.getsize(os.path.join(HERE, p["image"].lstrip("/"))) else None
-        if p.get("price", 0) > 0 and not p.get("buy_url"):
+        if p.get("price", 0) > 0 and not p.get("buy_url") and p.get("category") != "jesses-personal-collection":
             problems.append(f"missing buy button: {p['name']}")
         for v in p.get("variants", []):
             check_photo(f'{p["name"]} / {v["label"]}', v.get("image"))
-            if v.get("price", 0) > 0 and not v.get("buy_url"):
+            if v.get("price", 0) > 0 and not v.get("buy_url") and p.get("category") != "jesses-personal-collection":
                 problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
     for f in figs:
         for pose in "abc":

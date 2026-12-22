@@ -1290,9 +1290,15 @@ def validate(cat):
         if len(pslugs) != len(set(pslugs)):
             problems.append(f"duplicate product slug in {slug}")
         for p in prods:
-            if slug == "jesses-personal-collection":
-                if not p.get("variants"):
-                    problems.append(f'product needs variants: {p["name"]}')
+            # Jesse Dec 21, 2026: coloring books are ONE variant each
+            # (extras/editions removed); watches & jewelry keep only the
+            # designs Jesse picked (1-3). Counts must stay truthful.
+            if slug == "coloring-books":
+                if len(p.get("variants", [])) != 1:
+                    problems.append(f'coloring book needs exactly 1 variant: {p["name"]}')
+            elif slug in ("jesses-personal-collection", "watches-jewelry"):
+                if not 1 <= len(p.get("variants", [])) <= 3:
+                    problems.append(f'product needs 1-3 variants: {p["name"]}')
             elif len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
             for v in p.get("variants", []):

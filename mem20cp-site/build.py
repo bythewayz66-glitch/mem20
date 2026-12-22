@@ -993,13 +993,15 @@ def render_subscription_plan(cat, plan):
 def render_store_comic(cat, category, comic, title):
     products = [p for p in store_products(cat, category["slug"]) if p["comic"] == comic]
     cards = chr(10).join(product_card(p) for p in products)
+    founder_note = (" Hand designed by the founder himself, with Playto's assistance."
+                    if category["slug"] == "jesses-personal-collection" else "")
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"),
         (f'/store/{category["slug"]}/', category["title"]),
         (f'/store/{category["slug"]}/{comic}/', title))}
   <section>
     <h2>{esc(title)} — {esc(category["title"])}</h2>
-    <p class="sec-lede">{esc(category_description(cat, category))}{' Hand designed by the founder himself, with Playto\'s assistance.' if category["slug"]=="jesses-personal-collection" else ''}</p>
+    <p class="sec-lede">{esc(category_description(cat, category))}{founder_note}</p>
     <input class="search" type="search" placeholder="Search {esc(title)}…" aria-label="Search products">
     <div class="grid">
 {cards}

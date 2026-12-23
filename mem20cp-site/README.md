@@ -152,6 +152,12 @@ subscription status on every serve (`/__verify-subscription-id` refreshes
 account period ends on renewal). Owner access: redeeming the owner code
 into an account gives it the owner role (grant/revoke scopes on
 `/account/`); no shared master password beyond the existing owner code.
+Master redeem code (Jesse Dec 23, 2026): `POST /__issue-code`
+`{scope:"*", master:true}` (owner-code header) mints a longer
+`MCP-MASTER-…` code, hash-only in KV, multi-account redeem at
+`/redeem/` granting owner/all premium; `POST /__revoke-code {code}`
+revokes it and strips grants it made on next account load. Rotation =
+revoke old, issue new. Code is shown once at issuance, never logged.
 Tests: `node --test mem20cp-site/test_worker.mjs` (mocked KV/catalog/
 origin, dummy secrets). Worker redeploy preserves bindings via
 `inherit` metadata for the KV namespace and both secrets.

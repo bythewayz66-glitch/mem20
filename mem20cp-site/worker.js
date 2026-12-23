@@ -256,6 +256,7 @@ async function currentSession(request, env) {
     "sess:" + await sha256hex(m[1]), { type: "json", cacheTtl: 30 }).catch(() => null);
   if (!rec || rec.exp < Math.floor(Date.now() / 1000)) return null;
   const acct = await env.UNLOCK_CODES.get("acct:" + rec.e, { type: "json", cacheTtl: 30 }).catch(() => null);
+  if (acct) await pruneRevokedMaster(env, acct);
   return acct ? { acct, token: m[1] } : null;
 }
 async function csrfToken(env, token) {
@@ -329,6 +330,20 @@ async function redeemCode(env, acct, rawCode) {
   if (!rec || !rec.scope || rec.revoked)
     return { ok: false, error: "That code did not unlock. Check it and try again." };
   const me = await sha256hex(acct.email);
+  // Master/owner code (Jesse Dec 23, 2026): scope "*", multi-account so
+  // Jesse can redeem into a fresh account, revocable/rotatable in KV.
+  // Only the SHA-256 hash is stored; grants carry the master record id so
+  // revoking the code also strips grants it made (pruneRevokedMaster).
+  if (rec.master && rec.scope === "*") {
+    rec.redeems = [...(rec.redeems || []).slice(-49),
+      { by: me, at: new Date().toISOString() }];
+    await env.UNLOCK_CODES.put(digest, JSON.stringify(rec));
+    addEntitlement(acct, "*", "master", null, null);
+    const ent = acct.ent.find(e => e.scope === "*");
+    if (ent) ent.master = digest;
+    await saveAccount(env, acct);
+    return { ok: true, scope: "*" };
+  }
   if (rec.redeemedBy && rec.redeemedBy !== me)
     return { ok: false, error: "That code has already been redeemed. If it came with your purchase, contact mem20cp for help." };
   if (!rec.redeemedBy) {
@@ -339,6 +354,26 @@ async function redeemCode(env, acct, rawCode) {
   addEntitlement(acct, rec.scope, "code", null, null);
   await saveAccount(env, acct);
   return { ok: true, scope: rec.scope };
+}
+// Revoking/rotating a master code strips the owner grants it made, on
+// next account load. Grants from other sources are untouched.
+async function pruneRevokedMaster(env, acct) {
+  if (!env.UNLOCK_CODES || !acct) return acct;
+  let changed = false;
+  for (const ent of [...(acct.ent || [])]) {
+    if (!ent.master) continue;
+    const rec = await env.UNLOCK_CODES.get(ent.master,
+      { type: "json", cacheTtl: 30 }).catch(() => null);
+    if (!rec || rec.revoked) {
+      acct.ent = acct.ent.filter(e => e !== ent);
+      changed = true;
+    }
+  }
+  if (changed) {
+    if (!(acct.ent || []).some(e => e.scope === "*")) delete acct.role;
+    await saveAccount(env, acct);
+  }
+  return acct;
 }
 
 // --- Account pages: separate short pages, pictures, identical navbar ----
@@ -855,13 +890,16 @@ export default {
       if (!/^(\*|comics:all|(series|novel):[a-z0-9-]+|\/[a-z0-9\-\/._]+)$/.test(scope))
         return new Response("bad scope\n", { status: 400 });
       const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-      const rand = [...crypto.getRandomValues(new Uint8Array(12))]
+      const master = body.master === true && scope === "*";
+      const rand = [...crypto.getRandomValues(new Uint8Array(master ? 20 : 12))]
         .map(b => alphabet[b % alphabet.length]).join("");
-      const code = `MCP-${rand.slice(0, 4)}-${rand.slice(4, 8)}-${rand.slice(8, 12)}`;
+      const code = master
+        ? `MCP-MASTER-${rand.slice(0, 5)}-${rand.slice(5, 10)}-${rand.slice(10, 15)}-${rand.slice(15, 20)}`
+        : `MCP-${rand.slice(0, 4)}-${rand.slice(4, 8)}-${rand.slice(8, 12)}`;
       await env.UNLOCK_CODES.put(await sha256hex(code), JSON.stringify({
-        scope, sku: body.sku || null, order: body.order || null,
+        scope, master, sku: body.sku || null, order: body.order || null,
         issued: new Date().toISOString(), revoked: false }));
-      return Response.json({ code, scope });
+      return Response.json({ code, scope, master });
     }
     // Subscription return (Jesse Dec 21, 2026 00:20): Stripe Payment Links
     // redirect here with ?session_id={CHECKOUT_SESSION_ID}. The premium

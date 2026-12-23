@@ -161,6 +161,40 @@ test("redeem ties code to account, grants only its series, single-account", asyn
   assert.doesNotMatch(await again.text(), /reader@example/);
 });
 
+test("master code grants all, multi-account, revocation strips grants", async () => {
+  const { kv, env } = setup();
+  const code = "MCP-MASTER-TEST0-TEST0-TEST0-TEST0";
+  const digest = await sha256hex(code);
+  await kv.put(digest, JSON.stringify({ scope: "*", master: true, revoked: false }));
+  for (const email of ["owner1@example.com", "owner2@example.com"]) {
+    const cookie = await signup(env, email);
+    const page = await worker.fetch(req("/redeem/", { headers: { cookie } }), env);
+    const csrf = (await page.text()).match(/name="csrf" value="([0-9a-f]+)"/)[1];
+    const ok = await worker.fetch(formReq("/redeem", { code, csrf }, cookie), env);
+    assert.equal(ok.status, 200, "master redeem " + email);
+    const lib = await (await worker.fetch(
+      req("/library/", { headers: { cookie } }), env)).text();
+    assert.match(lib, /dreamz\/issue-02\.pdf/, "master opens every series");
+    const granted = await worker.fetch(
+      req("/dreamz/issue-02.pdf", { headers: { cookie } }), env);
+    assert.equal(granted.status, 200);
+    if (email.startsWith("owner2")) {
+      // Revoke/rotate: grants made by this master code are stripped.
+      const rec = JSON.parse(kv.map.get(digest));
+      rec.revoked = true;
+      await kv.put(digest, JSON.stringify(rec));
+      const denied = await worker.fetch(
+        req("/dreamz/issue-02.pdf", { headers: { cookie } }), env);
+      assert.equal(denied.status, 303, "revoked master grant stripped");
+      const page2 = await worker.fetch(req("/redeem/", { headers: { cookie } }), env);
+      const csrf2 = (await page2.text()).match(/name="csrf" value="([0-9a-f]+)"/)[1];
+      const again = await worker.fetch(formReq("/redeem",
+        { code, csrf: csrf2 }, cookie), env);
+      assert.equal(again.status, 400, "revoked master code denied");
+    }
+  }
+});
+
 test("login wrong password generic, logout revokes session", async () => {
   const { env } = setup();
   const cookie = await signup(env);

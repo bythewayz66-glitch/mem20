@@ -142,7 +142,7 @@ function resolvePath(pathname) {
 // period-end expiry, re-verified live by the premium origin on serve).
 // ---------------------------------------------------------------------------
 const SESSION_TTL = 30 * 24 * 3600; // absolute expiry, seconds
-const PBKDF2_ITERATIONS = 120000;
+const PBKDF2_ITERATIONS = 100000; // Workers WebCrypto PBKDF2 cap
 const LIBRARY_PAGE_SIZE = 12;
 
 function escHtml(s) {

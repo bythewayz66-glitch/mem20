@@ -176,7 +176,7 @@ const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 async function accountKey(email) { return "acct:" + await sha256hex(email); }
 async function loadAccount(env, email) {
   if (!env.UNLOCK_CODES) return null;
-  return env.UNLOCK_CODES.get(await accountKey(email), "json").catch(() => null);
+  return env.UNLOCK_CODES.get(await accountKey(email), { type: "json", cacheTtl: 30 }).catch(() => null);
 }
 async function saveAccount(env, acct) {
   await env.UNLOCK_CODES.put(await accountKey(acct.email), JSON.stringify(acct));
@@ -250,9 +250,9 @@ async function currentSession(request, env) {
   const m = cookie.match(/cp_session=([A-Za-z0-9_\-]+)/);
   if (!m || !env.UNLOCK_CODES) return null;
   const rec = await env.UNLOCK_CODES.get(
-    "sess:" + await sha256hex(m[1]), "json").catch(() => null);
+    "sess:" + await sha256hex(m[1]), { type: "json", cacheTtl: 30 }).catch(() => null);
   if (!rec || rec.exp < Math.floor(Date.now() / 1000)) return null;
-  const acct = await env.UNLOCK_CODES.get("acct:" + rec.e, "json").catch(() => null);
+  const acct = await env.UNLOCK_CODES.get("acct:" + rec.e, { type: "json", cacheTtl: 30 }).catch(() => null);
   return acct ? { acct, token: m[1] } : null;
 }
 async function csrfToken(env, token) {
@@ -303,7 +303,7 @@ async function redeemCode(env, acct, rawCode) {
     return { ok: true, scope: "*" };
   }
   if (!env.UNLOCK_CODES) return { ok: false, error: "Redemption is unavailable right now." };
-  const rec = await env.UNLOCK_CODES.get(digest, "json").catch(() => null);
+  const rec = await env.UNLOCK_CODES.get(digest, { type: "json", cacheTtl: 30 }).catch(() => null);
   if (!rec || !rec.scope || rec.revoked)
     return { ok: false, error: "That code did not unlock. Check it and try again." };
   const me = await sha256hex(acct.email);
@@ -675,7 +675,7 @@ ${picture}
           .catch(() => ({ keys: [] }));
         for (const k of listed.keys || []) {
           if (k.name === "sess:" + await sha256hex(session.token)) continue;
-          const rec = await env.UNLOCK_CODES.get(k.name, "json").catch(() => null);
+          const rec = await env.UNLOCK_CODES.get(k.name, { type: "json", cacheTtl: 30 }).catch(() => null);
           if (rec && rec.e === me) await env.UNLOCK_CODES.delete(k.name);
         }
         return redirect303("/account/?changed=1");
@@ -787,7 +787,7 @@ export default {
       let scope = null;
       if (code && env.UNLOCK_SECRET && hashes.has(await sha256hex(code))) scope = "*";
       else if (code && env.UNLOCK_CODES) {
-        const rec = await env.UNLOCK_CODES.get(await sha256hex(code), "json").catch(() => null);
+        const rec = await env.UNLOCK_CODES.get(await sha256hex(code), { type: "json", cacheTtl: 30 }).catch(() => null);
         if (rec && rec.scope && !rec.revoked) scope = rec.scope;
       }
       if (scope) {
@@ -815,7 +815,7 @@ export default {
       const body = await request.json().catch(() => ({}));
       if (reqUrl.pathname === "/__revoke-code") {
         const key = await sha256hex((body.code || "").toString().trim().toUpperCase());
-        const rec = await env.UNLOCK_CODES.get(key, "json").catch(() => null);
+        const rec = await env.UNLOCK_CODES.get(key, { type: "json", cacheTtl: 30 }).catch(() => null);
         if (!rec) return new Response("unknown code\n", { status: 404 });
         rec.revoked = true;
         await env.UNLOCK_CODES.put(key, JSON.stringify(rec));

@@ -34,7 +34,7 @@ function mockKV() {
     async get(key, type) {
       const v = map.get(key);
       if (v === undefined) return null;
-      return type === "json" ? JSON.parse(v) : v;
+      return (type === "json" || (type && type.type === "json")) ? JSON.parse(v) : v;
     },
     async put(key, value) { map.set(key, value); },
     async delete(key) { map.delete(key); },

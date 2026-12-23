@@ -2216,6 +2216,22 @@
       }
     ],
     "products": [
+{
+    "name": "THE Z CORPS Episode 1 — Actual Key Frames Special Set",
+    "slug": "the-z-corps-episode-01-keyframe-special-set",
+    "category": "print-posters",
+    "comic": "the-z-corps",
+    "comic_title": "THE Z CORPS",
+    "kind": "Limited keyframe collectible",
+    "price": 19.99,
+    "blurb": "Actual key frames from the first Z Corps cartoon episode, Issues 1-3 as one episode: full cartoon script PDF, 90 key frames on contact sheets, 21 hero frames print and digital, provenance manifest with hashes. Limited special item, giveaway and Kickstarter add-on ready.",
+    "variants": [],
+    "availability": "Limited special item — open to everyone",
+    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+    "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set.webp",
+    "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+    "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL"
+  },
       {
         "name": "Dreamz Ink Dice Set",
         "slug": "dreamz-ink-dice-set",

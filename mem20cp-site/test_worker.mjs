@@ -139,6 +139,15 @@ test("redeem ties code to account, grants only its series, single-account", asyn
     req("/the-z-corps/issue-02.pdf", { headers: { cookie } }), env);
   assert.equal(granted.status, 200);
   assert.equal(await granted.text(), "PREMIUM-BYTES");
+  // Redeem also sets a signed unlock cookie, so premium access is
+  // consistent on this device even while KV reads catch up.
+  const unlockCookie = (ok.headers.getSetCookie
+    ? ok.headers.getSetCookie().join("; ")
+    : ok.headers.get("set-cookie") || "").match(/mcp_unlock=([A-Za-z0-9_\-.]+)/);
+  assert.ok(unlockCookie, "redeem sets unlock cookie");
+  const viaCookie = await worker.fetch(req("/the-z-corps/issue-02.pdf",
+    { headers: { cookie: `mcp_unlock=${unlockCookie[1]}` } }), env);
+  assert.equal(viaCookie.status, 200);
   const otherSeries = await worker.fetch(
     req("/dreamz/issue-02.pdf", { headers: { cookie } }), env);
   assert.equal(otherSeries.status, 303, "scope does not leak to Dreamz");

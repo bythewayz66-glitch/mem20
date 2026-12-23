@@ -81,6 +81,9 @@ async function unlockScope(request, env) {
 }
 function scopeAllows(unlock, pathname) {
   if (!unlock || !unlock.scope) return false;
+  if (unlock.scope.includes(","))
+    return unlock.scope.split(",").some(scope =>
+      scopeAllows({ scope }, pathname));
   const scope = unlock.scope;
   if (scope === "*") return true;
   if (scope === "comics:all")
@@ -287,6 +290,25 @@ async function claimUnlockCookie(request, env, acct) {
     unlock.exp || null, unlock.sub || null);
   await saveAccount(env, acct);
   return true;
+}
+// Signed unlock cookie mirroring the account's entitlements. KV reads are
+// eventually consistent, so the cookie keeps premium access and library
+// counts consistent on the device that signed in / redeemed, while the
+// account record stays the source of truth across devices. A cookie
+// carrying subscription scopes expires at the earliest period end (and
+// is reissued on library visits after renewal refresh); a lone
+// subscription keeps its id so the origin re-verifies it per serve.
+async function cookieFromAccount(env, acct) {
+  const now = Math.floor(Date.now() / 1000);
+  const ents = (acct.ent || []).filter(e => !e.exp || e.exp > now);
+  if (acct.role === "owner") return scopeCookie(env, "*");
+  if (!ents.length) return null;
+  if (ents.length === 1 && ents[0].sub)
+    return scopeCookie(env, ents[0].scope, ents[0].sub, ents[0].exp);
+  const scopes = [...new Set(ents.map(e => e.scope))].join(",");
+  const subExps = ents.filter(e => e.sub && e.exp).map(e => e.exp);
+  return scopeCookie(env, scopes, null,
+    subExps.length ? Math.min(...subExps) : null);
 }
 // Validate a barcode/code exactly like the anonymous unlock, then tie it
 // to the account. Per-copy KV codes become single-account: a code already
@@ -507,7 +529,9 @@ ${isSignup ? `<label>Confirm password <input name="confirm" type="password" requ
         await saveAccount(env, fresh);
         await claimUnlockCookie(request, env, fresh);
         const token = await startSession(env, fresh);
-        return redirect303(dest, sessionCookies(token));
+        const unlockCookie = await cookieFromAccount(env, fresh);
+        return redirect303(dest, [...sessionCookies(token),
+          ...(unlockCookie ? [unlockCookie] : [])]);
       }
       const found = await loadAccount(env, email);
       const now = Math.floor(Date.now() / 1000);
@@ -528,13 +552,16 @@ ${isSignup ? `<label>Confirm password <input name="confirm" type="password" requ
       await saveAccount(env, found);
       await claimUnlockCookie(request, env, found);
       const token = await startSession(env, found);
-      return redirect303(dest, sessionCookies(token));
+      const unlockCookie = await cookieFromAccount(env, found);
+      return redirect303(dest, [...sessionCookies(token),
+        ...(unlockCookie ? [unlockCookie] : [])]);
     }
   }
 
   if (path === "/library" && method === "GET") {
     if (!acct) return redirect303("/login/?next=/library/");
     await refreshSubscriptions(env, acct);
+    const cookieUnlock = await unlockScope(request, env);
     const cat = await fetchCatalog();
     if (!cat) return accountPage("My Library", acct,
       `<section><h2>My Library</h2><p class="error">The catalog is unavailable right now — try again in a minute.</p></section>`, 502);
@@ -543,7 +570,8 @@ ${isSignup ? `<label>Confirm password <input name="confirm" type="password" requ
       const links = (p.links || []).filter(l => (l.url || "").startsWith("/"));
       const premium = links.filter(l => PREMIUM.has(l.url));
       const free = links.filter(l => !PREMIUM.has(l.url));
-      const owned = premium.some(l => entitlementFor(acct, l.url));
+      const owned = premium.some(l => entitlementFor(acct, l.url)
+        || scopeAllows(cookieUnlock, l.url));
       if (!owned && !free.length) continue;
       items.push({ p, premium, free, owned });
     }
@@ -599,7 +627,8 @@ ${subBanner}${empty}
 <div class="cat-links">${tabs}</div>
 <div class="grid">${cards}</div>
 ${pager}
-</section>`);
+</section>`, 200,
+      [await cookieFromAccount(env, acct)].filter(Boolean));
   }
 
   if (path === "/redeem") {
@@ -644,7 +673,8 @@ ${coverStrip(cat)}
 ${picture}
 <p class="sec-lede">${prop ? `${escHtml(prop.title)} is` : "Your premium issues are"} now tied to your account, on every device you sign in on.</p>
 <p><a class="btn" href="/library/">Open My Library</a></p>
-</section>`);
+</section>`, 200,
+        [await cookieFromAccount(env, acct)].filter(Boolean));
     }
   }
 

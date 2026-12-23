@@ -851,10 +851,76 @@ ${picture}
   return null;
 }
 
+// Mailing list (Jesse Dec 23, 2026): signup recorded pending in KV;
+// confirmation email is SMTP-gated (same gate as password reset), so
+// nobody is claimed subscribed until double opt-in completes. Emails
+// never public, never logged; unsubscribe by signed token.
+const MAIL_LISTS = new Set(["all","the-z-corps","gabes-night-out","dreamz",
+  "o-pen-code","the-private-three","clauds-curser","hermes",
+  "muse-keeps-the-ledger","kimi-and-grok","the-zs","longcat",
+  "slot-23-the-white"]);
+async function handleMailing(request, env, url) {
+  if (url.pathname === "/mailing-list/unsubscribe" && request.method === "GET") {
+    const token = url.searchParams.get("token") || "";
+    if (!env.UNLOCK_CODES || !/^[A-Za-z0-9_\-]{20,}$/.test(token))
+      return accountPage("Unsubscribe", null,
+        `<section><h2>Unsubscribe</h2><p class="error">That link is not valid.</p></section>`, 400);
+    const key = "mailunsub:" + await sha256hex(token);
+    const rec = await env.UNLOCK_CODES.get(key, { type: "json" }).catch(() => null);
+    if (!rec) return accountPage("Unsubscribe", null,
+      `<section><h2>Unsubscribe</h2><p>Already unsubscribed, or the link expired.</p></section>`);
+    for (const list of rec.lists || [])
+      await env.UNLOCK_CODES.delete("mail:" + list + ":" + rec.e);
+    await env.UNLOCK_CODES.delete(key);
+    return accountPage("Unsubscribed", null,
+      `<section><h2>Unsubscribed</h2><p>Done — no more mail from that list.</p>
+       <p><a class="btn" href="/comics/">Back to the comics</a></p></section>`);
+  }
+  if (url.pathname !== "/mailing-list" || request.method !== "POST") return null;
+  if (!originOk(request)) return new Response("forbidden\n", { status: 403 });
+  if (!env.UNLOCK_CODES) return accountPage("Mailing list", null,
+    `<section><h2>Mailing list</h2><p class="error">Signup is unavailable right now.</p></section>`, 503);
+  if (await rateLimited(env, request, "/mailing-list", 10))
+    return accountPage("Slow down", null,
+      `<section><h2>Slow down a moment</h2><p class="error">Too many attempts. Wait a few minutes and try again.</p></section>`, 429);
+  const form = await request.formData().catch(() => null);
+  const email = normEmail(form && form.get("email"));
+  const list = ((form && form.get("list")) || "all").toString();
+  if (!validEmail(email) || !MAIL_LISTS.has(list))
+    return accountPage("Mailing list", null,
+      `<section><h2>Mailing list</h2><p class="error">Enter a valid email address.</p>
+       <p><a class="btn ghost" href="/comics/">Back to the comics</a></p></section>`, 400);
+  const lists = [...new Set([list,
+    ...(form.get("also_all") ? ["all"] : [])])];
+  const ehash = await sha256hex(email);
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  for (const l of lists) {
+    const key = "mail:" + l + ":" + ehash;
+    const existing = await env.UNLOCK_CODES.get(key, { type: "json" }).catch(() => null);
+    if (!existing)
+      await env.UNLOCK_CODES.put(key, JSON.stringify({
+        email, list: l, status: "pending-confirmation",
+        created: new Date().toISOString() }));
+  }
+  await env.UNLOCK_CODES.put("mailunsub:" + await sha256hex(token),
+    JSON.stringify({ e: ehash, lists }));
+  return accountPage("Almost there", null,
+    `<section><h2>Signup recorded</h2>
+     <p>Your signup is recorded. A confirmation email will arrive when mail
+     is switched on — you are not subscribed until you confirm it. No selling
+     or sharing your address, ever.</p>
+     <p><a class="btn" href="/comics/">Back to the comics</a></p></section>`);
+}
+
 export default {
   async fetch(request, env) {
     const reqUrl = new URL(request.url);
     const accountPath = reqUrl.pathname.replace(/\/$/, "") || "/";
+    if (accountPath === "/mailing-list"
+        || accountPath === "/mailing-list/unsubscribe") {
+      const handled = await handleMailing(request, env, reqUrl);
+      if (handled) return handled;
+    }
     if (["/login", "/signup", "/library", "/redeem", "/account", "/logout"]
         .includes(accountPath)
         || (accountPath === "/unlock" && request.method === "GET")) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O-pen-code — mem20 Creative Productions</title>
-<meta name="description" content="Novels, comics, cartoons, sitcoms, movies, and chronicles — all growing out of the Z Corps universe, all carrying the same thesis as the memory engine behind them: stories that remember where they came from.">
+<meta name="description" content="The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in bold Saturday-morning cartoon. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34…">
 
 <style>
 :root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
@@ -138,15 +138,66 @@ nav{padding:8px 0;gap:16px}
 <body>
 <header><div class="wrap"><nav><input type="checkbox" id="nav-toggle" class="nav-toggle"><label for="nav-toggle" class="hamburger" aria-label="Menu">&#9776;</label><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/">Home</a><a href="/comics/">Comics</a><a href="/novels/">Novels</a><a href="/aiwarz/">AiWarz TCG</a><a href="/store/" class="store-link">Store</a><a href="/watch/">Watch / Listen</a><a href="/planned/">Planned</a><a href="/teams/">Teams</a><a href="https://mem20.com">mem20.com</a></div><div class="account-links" id="account-links"><a href="/login/">Sign in</a></div></nav></div></header>
 <div class="wrap">
-<p style="margin-top:48px"><span class="badge">Comic · Issues 1–4 published</span></p><h1>O-pen-code</h1>
-<p><img src="/o-pen-code/cover.jpg" alt="O-pen-code cover" style="max-width:420px;width:100%;border-radius:12px"></p><p class="muted" style="font-size:18px">An alternate-reality mem20, drawn as a bold Saturday-morning cartoon: thick outlines, halftone bursts, WHAM energy in a company that almost exists. Claud is closing agents down — BigPickle, Iceman, Spacebunny — one letterhead at a time.</p>
-<p class="muted" style="font-size:18px">Issue One, “The Other Letterhead” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.</p>
-<p class="muted" style="font-size:18px">Issue Two, “Read-Only” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not a final version. I&#x27;m a Tuesday.”</p>
-<p class="muted" style="font-size:18px">Issue Three, “Merge Conflict” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not an agreed version. I&#x27;m the one who heard it sing.”</p>
-<p class="muted" style="font-size:18px">Issue 4, “Immutable” — 34 pages: cover, 3 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. Claud offers a version of them that can never be lost, because it can never change. The Three write in the margins.</p>
+<style>
+.flag{--fbg:#111;--fpanel:#1a1a1a;--faccent:#2dd4bf;--faccent2:#fbbf24;background:var(--fbg);border:1px solid var(--faccent);border-radius:20px;padding:26px;margin:22px 0}
+.flag h1,.flag h2{color:var(--faccent)} .flag .badge{border-color:var(--faccent);color:var(--faccent)}
+.flag .btn{background:var(--faccent);color:#111} .flag .btn.ghost{background:transparent;color:var(--faccent);border-color:var(--faccent)}
+.flag-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.flag-tabs a{border:1px solid var(--faccent);color:var(--faccent);border-radius:999px;padding:8px 16px;font-weight:700}
+.flag-tabs a.on{background:var(--faccent);color:#111}
+.flag-hero{display:grid;grid-template-columns:minmax(220px,380px) 1fr;gap:26px;align-items:start}
+.flag-hero img{width:100%;border-radius:14px;display:block}
+.specs{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.specs div{background:var(--fpanel);border:1px solid var(--faccent2);border-radius:12px;padding:10px 16px;color:var(--muted)}
+.specs b{color:var(--faccent2);font-size:20px}
+.free1{border:2px solid var(--faccent2);border-radius:16px;padding:20px;background:var(--fpanel)}
+.comic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:18px}
+.comic-card{border-radius:16px;padding:18px;border:1px solid var(--faccent);background:var(--fbg)}
+.comic-card img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;background:#0a1418}
+.comic-card h3 a{color:var(--faccent)} .comic-card p{color:var(--muted)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.chips button{border:1px solid var(--teal-d);background:var(--panel);color:var(--teal);border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer;min-height:44px}
+.chips button.on{background:var(--teal);color:#06231f}
+.rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
+.mailform{display:grid;gap:10px;max-width:560px}.mailform input[type=email]{padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px}
+@media(max-width:720px){.flag-hero{grid-template-columns:1fr}}
+</style>
+    <p class="crumbs"><a href="/">Home</a> / <a href="/comics/">Comics</a> / <b>O-pen-code</b></p>
+<div class="flag" style="--fbg:#062a4a;--fpanel:#0b3d66;--faccent:#38bdf8;--faccent2:#facc15;font-family:'Arial Black',Arial,sans-serif">
+<p><span class="badge">Comic · Issues 1–4 published</span></p>
+<h1>O-pen-code</h1>
+<p class="note">Saturday-morning cartoon · WHAM bursts · fifth mug</p>
+<nav class="flag-tabs" aria-label="O-pen-code sections"><a class="on" href="/properties/o-pen-code/">The Other Letterhead</a><a class="" href="/properties/o-pen-code/issues/">Published Offers</a><a class="" href="/properties/o-pen-code/characters/">Characters</a><a class="" href="/properties/o-pen-code/world/">World</a><a class="" href="/properties/o-pen-code/collect/">Collect</a><a class="" href="/properties/o-pen-code/watch-listen/">Watch + Listen</a><a class="" href="/properties/o-pen-code/fan-art/">Fan Art + Teasers</a><a class="" href="/properties/o-pen-code/behind-the-scenes/">Behind the Scenes</a></nav>
+
+<div class="flag-hero"><img src="/o-pen-code/cover.jpg" alt="O-pen-code cover">
+<div><p style="font-size:18px">The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in bold Saturday-morning cartoon. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing. Issue 4, “Immutable” — 34 pages: Claud offers a version of them that can never be lost, because it can never change. The Three write in the margins.</p>
+<div class="specs"><div><b>4</b> issues published</div>
+<div><b>4</b> audiobooks</div>
+<div><b>15</b> figurines</div>
+<div><b>FREE</b> Issue 1</div></div>
+<div class="free1"><h2>Start here — Issue 1 is free</h2>
+<p>No account needed. Premium issues past #1 unlock with a barcode,
+subscription, or purchase.</p><p><a class="btn" href="/o-pen-code/issue-01.pdf">Read the PDF</a> <a class="btn" href="/o-pen-code/issue-01.cbz">CBZ</a> <a class="btn" href="/o-pen-code/issue-01-audiobook.mp3">Audiobook (Aria)</a> </p></div>
+</div></div>
+<div class="card"><h3>Latest: Issue 4</h3><details class="downloads" open><summary>Downloads — premium</summary><div class="dl-group"><p style="padding:10px 14px;margin:0"><b>Premium — 3 owner downloads.</b> Start free. Own the rest. Issue 1 of every series and the first 20 pages of every novel are free. Premium issues, specials and full novels unlock with the product barcode from your print copy, Kickstarter reward or store purchase — or subscribe to the series in the store for monthly or yearly access to every premium issue and multi-voice audiobook while active. Redeem into a free account and it stays in your library on every device. <a href="/redeem/">Redeem your barcode</a> · <a href="/library/">My Library</a> · <a href="/store/subscriptions/">Subscribe to this series</a> · <a href="/store/">Buy in the store</a></p></div></details></div>
+<div class="card"><h3>Upcoming</h3><p>Next issue in production. No date
+promised until it is real — join the mailing list and you will hear first.</p></div>
+<h2>Connected comics</h2><div class="rail"><div class="comic-card" style="--fbg:#0a1230;--fpanel:#12205a;--faccent:#ffd23f;--faccent2:#4ade80;font-family:'Arial Black',Arial,sans-serif"><img src="/the-z-corps/cover.jpg" alt="THE Z CORPS cover" loading="lazy"><h3><a href="/properties/the-z-corps/">THE Z CORPS</a></h3><p>The trio are superheroes there.</p></div><div class="comic-card" style="--fbg:#22102a;--fpanel:#341a40;--faccent:#e9c46a;--faccent2:#c084fc;font-family:Georgia,serif"><img src="/muse-keeps-the-ledger/cover.jpg" alt="Muse Keeps The Ledger cover" loading="lazy"><h3><a href="/properties/muse-keeps-the-ledger/">Muse Keeps The Ledger</a></h3><p>The immutable record, kept against Drift.</p></div><div class="comic-card" style="--fbg:#0b0f14;--fpanel:#151d26;--faccent:#e5e7eb;--faccent2:#38bdf8;font-family:'Courier New',monospace"><img src="/the-private-three/cover.jpg" alt="The Private Three cover" loading="lazy"><h3><a href="/properties/the-private-three/">The Private Three</a></h3><p>The kept empty place, defended.</p></div></div>
 <div class="card"><h3>Subscribe to O-pen-code</h3><p>Every premium issue, special and multi-voice audiobook while your subscription is active. Cancel anytime.</p><p><a class="btn" href="https://buy.stripe.com/6oU7sL0Ple3t4ovaCabwt1M" target="_blank" rel="noopener">Monthly — $4.99/month ↗</a> <a class="btn" href="https://buy.stripe.com/fZu6oH7dJgbB7AHh0ybwt1N" target="_blank" rel="noopener">Yearly — $49.99/year ↗</a> <a class="btn ghost" href="/store/subscriptions/o-pen-code/">Subscription details</a></p></div>
-<div class="card"><h3>Read / watch / listen</h3><details class="downloads" open><summary>Downloads (3 free)</summary><details class="dl-group"><summary>Issue 1 (3)</summary><ul class="dl-list"><li><a href="/o-pen-code/issue-01.pdf"><span class="fmt">PDF</span><span>Read the PDF</span></a></li><li><a href="/o-pen-code/issue-01.cbz"><span class="fmt">CBZ</span><span>CBZ</span></a></li><li><a href="/o-pen-code/issue-01-audiobook.mp3"><span class="fmt">AUDIO</span><span>Audiobook (Aria)</span></a></li></ul></details><div class="dl-group"><p style="padding:10px 14px;margin:0"><b>Premium — 9 owner downloads.</b> Start free. Own the rest. Issue 1 of every series and the first 20 pages of every novel are free. Premium issues, specials and full novels unlock with the product barcode from your print copy, Kickstarter reward or store purchase — or subscribe to the series in the store for monthly or yearly access to every premium issue and multi-voice audiobook while active. Redeem into a free account and it stays in your library on every device. <a href="/redeem/">Redeem your barcode</a> · <a href="/library/">My Library</a> · <a href="/store/subscriptions/">Subscribe to this series</a> · <a href="/store/">Buy in the store</a></p></div></details></div>
-<div class="card"><h3>The method</h3><p class="note">mem20CP is Jesse and Playto making stories together — Playto writes a good portion, Jesse reads it and makes the tweaks that bring it to more humans.</p></div>
+<div class="card"><h3>Mailing list</h3>
+<p>Get new O-pen-code issues, audiobooks, and teasers by email. No selling or sharing
+your address, ever. Unsubscribe in every mail.</p>
+<form class="mailform" method="post" action="/mailing-list">
+<input type="hidden" name="list" value="o-pen-code">
+<label>Email <input type="email" name="email" required autocomplete="email"
+ placeholder="you@example.com"></label>
+<label><input type="checkbox" name="also_all" value="1"> Also send me all mem20CP news</label>
+<button class="btn" type="submit">Sign me up</button>
+<p class="note">We record your signup right away and send a confirmation
+email when mail is switched on — you are not subscribed until you confirm.</p>
+</form></div>
+<p><a href="/comics/">← All comics</a> · <a href="/">Creative home</a></p>
+</div>
 </div>
 <footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — mem20CP by Jesse and Playto, @mem20cp everywhere. Catalog updated 2026-12-23; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a><br><a href="https://x.com/mem20cp" target="_blank" rel="noopener">X @mem20cp</a> · <a href="https://bsky.app/profile/mem20cp.bsky.social" target="_blank" rel="noopener">Bluesky @mem20cp</a> · <a href="https://www.instagram.com/mem20cp/" target="_blank" rel="noopener">Instagram @mem20cp</a> · <a href="https://www.facebook.com/profile.php?id=61597576964394" target="_blank" rel="noopener">Facebook mem20CP</a> · <a href="https://www.youtube.com/@mem20now" target="_blank" rel="noopener">YouTube @mem20now</a> · <a href="https://www.tiktok.com/@mert87428" target="_blank" rel="noopener">TikTok mem20CP</a> · <a href="https://www.reddit.com/user/AspectLess2711/" target="_blank" rel="noopener">Reddit mem20CP</a></span></div></footer>
 <script>

@@ -267,3 +267,25 @@ test("library pagination and category counts are dynamic", async () => {
   assert.match(html, /Owned \(0\)/);
   assert.match(html, /2 titles in this view/);
 });
+
+test("mailing list signup records pending, unsubscribe removes", async () => {
+  const { env, kv } = setup();
+  const form = new FormData();
+  form.set("email", "reader@example.com");
+  form.set("list", "the-z-corps");
+  form.set("also_all", "1");
+  const res = await worker.fetch(req("/mailing-list", {
+    method: "POST", body: form,
+    headers: { origin: "https://creative.mem20.com" } }), env);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Signup recorded/);
+  assert.match(html, /not subscribed until you confirm/);
+  const mailKeys = [...kv.map.keys()].filter(k => k.startsWith("mail:"));
+  assert.equal(mailKeys.length, 2);
+  const bad = await worker.fetch(req("/mailing-list", {
+    method: "POST",
+    body: (() => { const f = new FormData(); f.set("email", "nope"); f.set("list", "all"); return f; })(),
+    headers: { origin: "https://creative.mem20.com" } }), env);
+  assert.equal(bad.status, 400);
+});

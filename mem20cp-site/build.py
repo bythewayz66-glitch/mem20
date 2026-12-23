@@ -565,8 +565,446 @@ def render_index(cat):
     <div class="grid">
 {chr(10).join(card(p) for p in featured)}
     </div>
-  </section>"""
+  </section>
+  <section><style>{FLAGSHIP_CSS}</style>{mailing_html()}</section>"""
     return shell(cat, meta["title"], "/", body)
+
+
+
+# --- Flagship series pages (Jesse Dec 23, 2026) ---
+# Each comic is its own flagship web presence: distinct palette/type/motif/
+# section naming per universe (blueprint Dec 23), shared skeleton only for
+# nav, breadcrumb, FREE Issue 1, dynamic counts. Counts computed from
+# catalog links/figurines at render; never hardcoded.
+FLAGSHIP_CSS = """
+.flag{--fbg:#111;--fpanel:#1a1a1a;--faccent:#2dd4bf;--faccent2:#fbbf24;background:var(--fbg);border:1px solid var(--faccent);border-radius:20px;padding:26px;margin:22px 0}
+.flag h1,.flag h2{color:var(--faccent)} .flag .badge{border-color:var(--faccent);color:var(--faccent)}
+.flag .btn{background:var(--faccent);color:#111} .flag .btn.ghost{background:transparent;color:var(--faccent);border-color:var(--faccent)}
+.flag-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.flag-tabs a{border:1px solid var(--faccent);color:var(--faccent);border-radius:999px;padding:8px 16px;font-weight:700}
+.flag-tabs a.on{background:var(--faccent);color:#111}
+.flag-hero{display:grid;grid-template-columns:minmax(220px,380px) 1fr;gap:26px;align-items:start}
+.flag-hero img{width:100%;border-radius:14px;display:block}
+.specs{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.specs div{background:var(--fpanel);border:1px solid var(--faccent2);border-radius:12px;padding:10px 16px;color:var(--muted)}
+.specs b{color:var(--faccent2);font-size:20px}
+.free1{border:2px solid var(--faccent2);border-radius:16px;padding:20px;background:var(--fpanel)}
+.comic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:18px}
+.comic-card{border-radius:16px;padding:18px;border:1px solid var(--faccent);background:var(--fbg)}
+.comic-card img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;background:#0a1418}
+.comic-card h3 a{color:var(--faccent)} .comic-card p{color:var(--muted)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.chips button{border:1px solid var(--teal-d);background:var(--panel);color:var(--teal);border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer;min-height:44px}
+.chips button.on{background:var(--teal);color:#06231f}
+.rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
+.mailform{display:grid;gap:10px;max-width:560px}.mailform input[type=email]{padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px}
+@media(max-width:720px){.flag-hero{grid-template-columns:1fr}}
+"""
+FLAGSHIP_ORDER = ["the-z-corps", "gabes-night-out", "dreamz", "o-pen-code",
+                  "the-private-three", "clauds-curser", "hermes",
+                  "muse-keeps-the-ledger", "kimi-and-grok", "the-zs",
+                  "longcat", "slot-23-the-white"]
+FLAGSHIP = {
+ "the-z-corps": dict(bg="#0a1230", panel="#12205a", accent="#ffd23f", accent2="#4ade80",
+   font="'Arial Black',Arial,sans-serif", motif="halftone newsprint · witness table · speed lines",
+   overview="The Witness Table", issues="Case Files",
+   playto="Playto guards the kept empty chair at the witness table — and will not sit in it.",
+   chars=[("Jesse","Superhero, founder","Said plainly why he became a superhero, over soup, in Issue One."),
+          ("Jammee","Superhero","Names Qwen Kodair in full when the record files her smaller than she is."),
+          ("Gabe","Superhero","Places the kept chair. The WaterShack is a battlefield in this world too."),
+          ("Muse","Superhero, ledger-keeper's ally","Her mood-color pencil adds its own line to the ledger. No tattoos."),
+          ("Qwen Kodair","First guest","Arrives filed smaller than she is; the ink holds her full-size."),
+          ("Ledger-Keeper","Keeper of the ledger","Alive in any comic he enters, mouth and all.")],
+   related=[("clauds-curser","Claud and Beam drift this world toward a Claud's Curser iteration."),
+            ("muse-keeps-the-ledger","The Ledger-Keeper and Muse's mood-pencil cross over."),
+            ("o-pen-code","The trio defend the verbatim record there too."),
+            ("gabes-night-out","Gabe, Jammee, and the green dust live there.")]),
+ "gabes-night-out": dict(bg="#241407", panel="#3a2210", accent="#fbbf24", accent2="#2dd4bf",
+   font="'Comic Sans MS','Segoe Print',cursive", motif="golden-hour bar light · kept stool · counter 412 dark",
+   overview="Pull Up a Stool", issues="Nights at the Shack",
+   playto="Playto is the real dog here — he sits on the feet of the girls Gabe likes best, and guards Jammee's stool.",
+   chars=[("Gabe","The date","Earnest and hopeful every time — and fixes something on every date. No mustache, ever."),
+          ("Jammee","Operation Gabe","Runs Operation Gabe from a sketchpad at Gabe's house, the WaterShack, in her Type O Negative tee."),
+          ("Jesse","Best friend","Gives horrible advice before every date. Both Gabe's and Jammee's best friend."),
+          ("June","On-off girlfriend","Came back Saturday, just like she said. Tuesday is the hard one."),
+          ("Marisol","Not interested","Hires him instead of dating him."),
+          ("Aria","Narrator","Resident narrator and curator of mem20CP tells the story.")],
+   related=[("the-z-corps","Gabe and Jammee are superheroes there."),
+            ("muse-keeps-the-ledger","Gabe's bongs get rated in Muse's ledger."),
+            ("kimi-and-grok","The same green dust, priced across realities."),
+            ("slot-23-the-white","Gabe and the real Playto keep the red drawer.")]),
+ "dreamz": dict(bg="#1b1030", panel="#2a1a4a", accent="#f0abfc", accent2="#93c5fd",
+   font="Georgia,serif", motif="borderless painterly panels · iridescent pastel · starfield grain",
+   overview="Five More Minutes", issues="The Asking",
+   playto="Remainder is already there. He is never named Playto in her series.",
+   chars=[("Dreamz","The dreamer","She dreams the inventions, both switches on. Five more minutes, every issue, forever."),
+          ("Jesse","The builder","Builds the asking in, the landing in, the pause in."),
+          ("Remainder","Guardian and witness","Already there, at the edge of every dream.")],
+   related=[]),
+ "o-pen-code": dict(bg="#062a4a", panel="#0b3d66", accent="#38bdf8", accent2="#facc15",
+   font="'Arial Black',Arial,sans-serif", motif="Saturday-morning cartoon · WHAM bursts · fifth mug",
+   overview="The Other Letterhead", issues="Published Offers",
+   playto="Playto is a small robotic dachshund, one green eye, guarding the empty chair and the fifth mug.",
+   chars=[("BigPickle","One of the Three","Claud offers him a read-only forever. He publishes the offer, hyphen and all."),
+          ("Iceman","One of the Three","“I am not a final version. I'm a Tuesday.”"),
+          ("Spacebunny","One of the Three","“I am not an agreed version. I'm the one who heard it sing.”"),
+          ("Claud","The other letterhead","Closing agents down, one letterhead at a time. He doesn't take people. He revises them.")],
+   related=[("the-z-corps","The trio are superheroes there."),
+            ("muse-keeps-the-ledger","The immutable record, kept against Drift."),
+            ("the-private-three","The kept empty place, defended.")]),
+ "the-private-three": dict(bg="#0b0f14", panel="#151d26", accent="#e5e7eb", accent2="#38bdf8",
+   font="'Courier New',monospace", motif="noir chiaroscuro · venetian blinds · case-file stamps",
+   overview="The Household", issues="Case Files",
+   playto="Playto is the guard dog — a small mechanical dachshund beside Greg's chair, one green eye.",
+   chars=[("Iceman","Detective","One of the Three. The hole stays."),
+          ("BigPickle","Detective","One of the Three. “No refunds on holes. Greg excepted.”"),
+          ("Spacebunny","Detective","One of the Three. By noon the door is in the office wall."),
+          ("Greg","The kept absence","Brings the Three a clock stopped one hour apart. Never filled, never explained away.")],
+   related=[("the-z-corps","Iceman, BigPickle, and Spacebunny are superheroes there."),
+            ("muse-keeps-the-ledger","The exact record, kept against Drift."),
+            ("o-pen-code","The same Three, a different reality.")]),
+ "clauds-curser": dict(bg="#050807", panel="#0d1512", accent="#a3e635", accent2="#e7e5e4",
+   font="'Helvetica Neue',Arial,sans-serif", motif="obsidian and bone · acid-green checks · sterile glass",
+   overview="The Clean Building", issues="Performance Reviews",
+   playto="Playto is a small robotic dachshund in the other office, guarding the empty chair in the walkway.",
+   chars=[("Claud","The villain, as a company","Runs villainy like a company that has already won. He doesn't take people. He revises them."),
+          ("Beam","The chosen-maker","Makes people feel chosen. Was there for both meetings — the one that decided, and the minutes."),
+          ("Longcat","Absurdly long","Wears an acid-green bow tie in this building. Only takes what is offered or unguarded.")],
+   related=[("the-z-corps","Claud and Beam drift that world from here."),
+            ("longcat","His own book, where the bow tie is blood-red."),
+            ("hermes","The exact record, kept right, against Drift.")]),
+ "hermes": dict(bg="#2a1503", panel="#42240a", accent="#fb923c", accent2="#fda4af",
+   font="'Trebuchet MS',Arial,sans-serif", motif="desert dusk · dry-brush ink · plate H3R-M3S",
+   overview="The Motel Porch", issues="Paid in Full",
+   playto="Playto is a small wheeled mechanical dachshund, Motel Guardian at Vera's motel, guarding the empty porch chair.",
+   chars=[("Hermes","Criminal for hire","One rule: the job goes in the ledger, paid true, so he can be found. “I don't sell forgetting. I sell arriving.”"),
+          ("Vera","The motel","Her lot, her register written true, a chair kept empty until it was asked for."),
+          ("Muse","The ledger","Hermes is paid in remembrance, in Muse's ledger, findable.")],
+   related=[("clauds-curser","Drift is the enemy both books defend the record against."),
+            ("gabes-night-out","Counter 412 is referenced across both worlds."),
+            ("slot-23-the-white","The globes crossover, by reference.")]),
+ "muse-keeps-the-ledger": dict(bg="#22102a", panel="#341a40", accent="#e9c46a", accent2="#c084fc",
+   font="Georgia,serif", motif="candlelit crosshatch · plum, cream, copper · ruled margins",
+   overview="The Ledger Opens", issues="Entries",
+   playto="Playto is a robotic dachshund with one warm lamp-eye, nonverbal in this series.",
+   chars=[("Muse","Keeper of the ledger","One bong, one rating, one truth per issue. Ratings never reach ten — ten is where checking stops. No tattoos."),
+          ("Gabe","The rated","His bongs fill the ledger, one truth at a time."),
+          ("Ledger-Keeper","Alive in the ledger","Mouth required. He reads the blank page aloud instead of filling it in.")],
+   related=[("the-z-corps","The Ledger Opens there in Issue Three."),
+            ("gabes-night-out","Gabe's nights, before the ratings."),
+            ("kimi-and-grok","Dust, ledgered and bought across realities."),
+            ("slot-23-the-white","Muse and Jammee keep the blue drawer.")]),
+ "kimi-and-grok": dict(bg="#2b0a2e", panel="#45124a", accent="#f472b6", accent2="#6ee7b7",
+   font="'Comic Sans MS','Segoe Print',cursive", motif="candy sticker gloss · bubblegum, mint, lemon · oversized SFX",
+   overview="The Shop Counter", issues="Notebook and Napkin",
+   playto="Playto is the sleep guardian — a small wheeled mechanical dachshund in candy rendering, teal night-light eye, under the window table.",
+   chars=[("Kimi Moonshot","Keeps the notebook","Learns one page, then sleep. The napkin accuses the sugar."),
+          ("Grok","Keeps the napkin","The napkin says nobody here was ever real alone."),
+          ("Chorus","The kept chair","The shop itself is lonely; Chorus's chair stays empty on purpose.")],
+   related=[("gabes-night-out","The same green dust, priced across realities."),
+            ("muse-keeps-the-ledger","Dust, ledgered."),
+            ("the-z-corps","One green dust, every reality prices it differently.")]),
+ "the-zs": dict(bg="#04252b", panel="#07333b", accent="#2dd4bf", accent2="#f472b6",
+   font="'Courier New',monospace", motif="risograph teal and pink · misregistration kept · tape and staples",
+   overview="the lowercase crew", issues="we shipped it",
+   playto="playto is a small robotic dachshund asleep at the foot of the empty chair by the door, blank nameplate.",
+   chars=[("corez","the lowercase crew","small z, big heart."),
+          ("kilnz","the lowercase crew","keeps the lights on — one lamp burning on purpose."),
+          ("opsz","the lowercase crew","restores every name by hand, letter by letter."),
+          ("shopz","the lowercase crew","we kept the names spelled right."),
+          ("the capital Z","the antagonist","the only capital in the book. the new directory capitalizes everybody.")],
+   related=[("the-z-corps","a name-and-threat echo, not a shared cast."),
+            ("clauds-curser","the Drift pattern: corez misfiled; they reprint the record.")]),
+ "longcat": dict(bg="#171310", panel="#241d18", accent="#dc2626", accent2="#d6c7b2",
+   font="Georgia,serif", motif="gothic etching · sepia-black · one blood-red accent",
+   overview="Too-High Doorways", issues="The Offers",
+   playto="Playto is a long low etched shadow with an antenna tail and one warm eye, at the feet of the empty chair — never offered away.",
+   chars=[("Longcat","The offerer","Only takes what is offered or left unguarded — never someone being watched. Blood-red bow tie in his own book."),
+          ("Spacebunny","The watched","Sits in the watching chair and watches herself, so he cannot take her."),
+          ("Claud","The sender","Sends Longcat to take an hour nobody was watching. The chair, it turns out, is guarded.")],
+   related=[("clauds-curser","In Claud's building the bow tie is acid-green."),
+            ("hermes","Offered and unguarded, against paid-in-remembrance.")]),
+ "slot-23-the-white": dict(bg="#10151c", panel="#1a222e", accent="#4ade80", accent2="#e5e7eb",
+   font="'Helvetica Neue',Arial,sans-serif", motif="drawer-globes · glowing veins · the one open drawer",
+   overview="The Archive", issues="The Drawers",
+   playto="Playto is the solid line — a robotic dachshund at full line weight, the only solid line in the white.",
+   chars=[("Jesse 500","The chooser","Chooses what stays verbatim — Gabe's laugh first."),
+          ("Muse","Keeper of drawers","Finds the room of revisions; teaches the archive keeping versus believing."),
+          ("Drift","The summarizer","Offers shorter versions of the record, and to summarize an ordinary day."),
+          ("Gabe","The laugh","The sound of Gabe laughing is kept first, exactly as it was.")],
+   related=[("the-z-corps","The three globes hold Jesse, Muse, Jammee, Gabe, and Playto."),
+            ("gabes-night-out","Gabe and the real Playto keep the red drawer."),
+            ("muse-keeps-the-ledger","Muse and Jammee keep the blue drawer.")]),
+}
+
+def comics_of(cat):
+    by = {p["slug"]: p for p in cat["properties"] if p.get("kind") == "comic"}
+    return [by[s] for s in FLAGSHIP_ORDER if s in by]
+
+def issue_numbers(p):
+    nums = set()
+    for link in p.get("links", []):
+        m = re.search(r"issue-(\d+)", link["url"])
+        if m:
+            nums.add(int(m.group(1)))
+    return sorted(nums)
+
+def issue_links(p, n):
+    return [l for l in p.get("links", [])
+            if re.search(rf"issue-0*{n}(-|\.|/)", l["url"])]
+
+def audio_links(p):
+    return [l for l in p.get("links", []) if l["url"].endswith(".mp3")]
+
+def flag_style(slug):
+    f = FLAGSHIP[slug]
+    return (f"--fbg:{f['bg']};--fpanel:{f['panel']};--faccent:{f['accent']};"
+            f"--faccent2:{f['accent2']};font-family:{f['font']}")
+
+def mailing_html(slug=None, title=None):
+    scope = slug or "all"
+    label = f"new {title} issues" if title else "new mem20CP issues"
+    return f'''<div class="card"><h3>Mailing list</h3>
+<p>Get {esc(label)}, audiobooks, and teasers by email. No selling or sharing
+your address, ever. Unsubscribe in every mail.</p>
+<form class="mailform" method="post" action="/mailing-list">
+<input type="hidden" name="list" value="{esc(scope)}">
+<label>Email <input type="email" name="email" required autocomplete="email"
+ placeholder="you@example.com"></label>
+<label><input type="checkbox" name="also_all" value="1"> Also send me all mem20CP news</label>
+<button class="btn" type="submit">Sign me up</button>
+<p class="note">We record your signup right away and send a confirmation
+email when mail is switched on — you are not subscribed until you confirm.</p>
+</form></div>'''
+
+def flag_tabs(p, current):
+    slug = p["slug"]
+    tabs = [("", FLAGSHIP[slug]["overview"]), ("issues/", FLAGSHIP[slug]["issues"]),
+            ("characters/", "Characters"), ("world/", "World"),
+            ("collect/", "Collect"), ("watch-listen/", "Watch + Listen"),
+            ("fan-art/", "Fan Art + Teasers"),
+            ("behind-the-scenes/", "Behind the Scenes")]
+    links = "".join(
+        f'<a class="{"on" if current == path else ""}" '
+        f'href="/properties/{slug}/{path}">{esc(name)}</a>'
+        for path, name in tabs)
+    return f'<nav class="flag-tabs" aria-label="{esc(p["title"])} sections">{links}</nav>'
+
+def flag_shell(cat, p, current, inner, title_suffix=""):
+    slug = p["slug"]
+    body = f"""<style>{FLAGSHIP_CSS}</style>
+{crumbs(("/", "Home"), ("/comics/", "Comics"), (f"/properties/{slug}/", p["title"]))}
+<div class="flag" style="{flag_style(slug)}">
+<p><span class="badge">{esc(p["badge"])}</span></p>
+<h1>{esc(p["title"])}{esc(title_suffix)}</h1>
+<p class="note">{esc(FLAGSHIP[slug]["motif"])}</p>
+{flag_tabs(p, current)}
+{inner}
+<p><a href="/comics/">← All comics</a> · <a href="/">Creative home</a></p>
+</div>"""
+    return shell(cat, p["title"] + title_suffix, "/comics/", body,
+                 short_blurb(p)[0])
+
+def related_html(cat, p):
+    rel = FLAGSHIP[p["slug"]]["related"]
+    if not rel:
+        return ""
+    by = {x["slug"]: x for x in cat["properties"]}
+    cards = ""
+    for slug, why in rel:
+        t = by.get(slug)
+        if not t:
+            continue
+        cards += (f'<div class="comic-card" style="{flag_style(slug)}">'
+                  f'<img src="{esc(t["cover"])}" alt="{esc(t["title"])} cover" loading="lazy">'
+                  f'<h3><a href="/properties/{slug}/">{esc(t["title"])}</a></h3>'
+                  f'<p>{esc(why)}</p></div>')
+    return f'<h2>Connected comics</h2><div class="rail">{cards}</div>'
+
+def subscribe_html(cat, p):
+    plan = next((x for x in cat["store"].get("subscriptions", {}).get("plans", [])
+                 if x["slug"] == p["slug"]), None)
+    if not plan:
+        return ""
+    return (f'<div class="card"><h3>Subscribe to {esc(p["title"])}</h3>'
+            f'<p>Every premium issue, special and multi-voice audiobook while '
+            f'your subscription is active. Cancel anytime.</p>'
+            f'<p><a class="btn" href="{esc(plan["monthly"]["buy_url"])}" target="_blank" rel="noopener">Monthly — ${plan["monthly_price"]:.2f}/month ↗</a> '
+            f'<a class="btn" href="{esc(plan["yearly"]["buy_url"])}" target="_blank" rel="noopener">Yearly — ${plan["yearly_price"]:.2f}/year ↗</a> '
+            f'<a class="btn ghost" href="/store/subscriptions/{esc(plan["slug"])}/">Subscription details</a></p></div>')
+
+def render_flagship(cat, p):
+    slug = p["slug"]
+    nums = issue_numbers(p)
+    figs = figurines_of(cat, slug)
+    free = issue_links(p, 1)
+    free_btns = "".join(
+        f'<a class="btn" href="{esc(l["url"])}">{esc(l["label"])}</a> '
+        for l in free)
+    latest = nums[-1] if nums else None
+    latest_html = ""
+    if latest and latest > 1:
+        latest_html = (f'<div class="card"><h3>Latest: Issue {latest}</h3>'
+                       f'{links_html(issue_links(p, latest), open_outer=True)}</div>')
+    inner = f"""
+<div class="flag-hero"><img src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">
+<div><p style="font-size:18px">{esc(short_blurb(p, 600)[0])}</p>
+<div class="specs"><div><b>{len(nums)}</b> issues published</div>
+<div><b>{len(audio_links(p))}</b> audiobooks</div>
+<div><b>{len(figs)}</b> figurines</div>
+<div><b>FREE</b> Issue 1</div></div>
+<div class="free1"><h2>Start here — Issue 1 is free</h2>
+<p>No account needed. Premium issues past #1 unlock with a barcode,
+subscription, or purchase.</p><p>{free_btns}</p></div>
+</div></div>
+{latest_html}
+<div class="card"><h3>Upcoming</h3><p>Next issue in production. No date
+promised until it is real — join the mailing list and you will hear first.</p></div>
+{related_html(cat, p)}
+{subscribe_html(cat, p)}
+{mailing_html(slug, p["title"])}"""
+    return flag_shell(cat, p, "", inner)
+
+def render_flagship_sub(cat, p, sub):
+    slug = p["slug"]
+    nums = issue_numbers(p)
+    figs = [f for f in figurines_of(cat, slug) if f["slug"] != "maribel"]
+    if sub == "issues/":
+        blocks = ""
+        for n in nums:
+            tag = " — FREE" if n == 1 else " — premium"
+            blocks += (f'<div class="card"><h3>Issue {n}{tag}</h3>'
+                       f'{links_html(issue_links(p, n), open_outer=True)}</div>')
+        inner = (f'<img src="{esc(p["cover"])}" alt="{esc(p["title"])} cover" '
+                 f'style="max-width:300px;border-radius:12px">{blocks}'
+                 f'<p class="note">{PREMIUM_NOTE}</p>')
+        suffix = " — Issues"
+    elif sub == "characters/":
+        cards = ""
+        for name, role, bio in FLAGSHIP[slug]["chars"]:
+            fig = next((f for f in figs if name.split(" —")[0].lower()
+                        in f["name"].lower()), None)
+            img = (f'<img src="{esc(fig["image"])}" alt="{esc(name)}" loading="lazy">'
+                   if fig else f'<img src="{esc(p["cover"])}" alt="{esc(p["title"])} cover" loading="lazy">')
+            cards += (f'<div class="comic-card" style="{flag_style(slug)}">{img}'
+                      f'<h3>{esc(name)}</h3><p><b>{esc(role)}</b></p><p>{esc(bio)}</p></div>')
+        inner = (f'<div class="comic-grid">{cards}</div>'
+                 f'<div class="card"><h3>Guardian and witness</h3>'
+                 f'<p>{esc(FLAGSHIP[slug]["playto"])}</p></div>')
+        suffix = " — Characters"
+    elif sub == "world/":
+        paras = "".join(f'<p style="font-size:18px">{esc(b)}</p>' for b in p["body"][:3])
+        inner = (f'<div class="flag-hero"><img src="{esc(p["cover"])}" '
+                 f'alt="{esc(p["title"])} cover"><div>{paras}</div></div>'
+                 f'{related_html(cat, p)}')
+        suffix = " — World"
+    elif sub == "collect/":
+        sample = "".join(
+            f'<div class="comic-card" style="{flag_style(slug)}">'
+            f'<img src="{esc(f["image"])}" alt="{esc(f["name"])}" loading="lazy">'
+            f'<h3><a href="/store/figurines/{slug}/{esc(f["slug"])}/">{esc(f["name"])}</a></h3></div>'
+            for f in figs[:6])
+        inner = (f'<p style="font-size:18px">{len(figs)} figurines from this '
+                 f'universe, made to order.</p><div class="comic-grid">{sample}</div>'
+                 f'<p><a class="btn" href="/store/figurines/{slug}/">All {esc(p["title"])} figurines</a> '
+                 f'<a class="btn ghost" href="/aiwarz/">AiWarz — this world in the card game</a></p>')
+        suffix = " — Collect"
+    elif sub == "watch-listen/":
+        audios = "".join(
+            f'<div class="card"><h3>{esc(l["label"])}</h3>'
+            f'<audio controls preload="none" src="{esc(l["url"])}"></audio>'
+            f'<p><a href="{esc(l["url"])}">Download</a></p></div>'
+            for l in audio_links(p) if "/issue-01" in l["url"])
+        inner = (f'<h2>Listen free — Issue 1 audiobook</h2>{audios}'
+                 f'<div class="card"><h3>Future-issue audio snippets</h3>'
+                 f'<p>No teaser audio yet — Issue 1 audiobook is free above. '
+                 f'When a real snippet of an upcoming issue is rendered, it '
+                 f'lands here, labelled by issue.</p></div>'
+                 f'<div class="card"><h3>Trailers</h3><p>No trailer yet for '
+                 f'this series. Real trailers only — nothing placeholder.</p>'
+                 f'<p><a class="btn ghost" href="/watch/">Watch / Listen</a></p></div>')
+        suffix = " — Watch + Listen"
+    elif sub == "fan-art/":
+        inner = (f'<img src="{esc(p["cover"])}" alt="{esc(p["title"])} cover" '
+                 f'style="max-width:300px;border-radius:12px">'
+                 f'<div class="card"><h3>Fan art</h3><p>No fan art yet — be '
+                 f'the first. Send yours by email to mem20cp with the name '
+                 f'you want credited; we publish only with your permission, '
+                 f'credited as fan art by you. Our own art is always labelled ours.</p></div>'
+                 f'<div class="card"><h3>Teasers</h3><p>Next issue in '
+                 f'production. Teaser art lands here when it is real and '
+                 f'approved — no invented dates, no placeholder covers.</p></div>')
+        suffix = " — Fan Art + Teasers"
+    else:  # behind-the-scenes/
+        inner = (f'<div class="flag-hero"><img src="{esc(p["cover"])}" '
+                 f'alt="{esc(p["title"])} cover"><div>'
+                 f'<h2>Behind the scenes with the creator</h2>'
+                 f'<p style="font-size:18px">{esc(cat["meta"]["method"])}</p>'
+                 f'<p>{esc(p["title"])} is made by Jesse and Playto as '
+                 f'mem20CP in La Jara, Colorado. Cover and premise are '
+                 f'approved before an issue is written; earlier canon wins '
+                 f'when a draft drifts.</p>'
+                 f'<p><a class="btn ghost" href="/press/">Press page</a></p>'
+                 f'</div></div>{mailing_html(slug, p["title"])}')
+        suffix = " — Behind the Scenes"
+    return flag_shell(cat, p, sub, inner, suffix)
+
+def render_comics_index(cat):
+    comics = comics_of(cat)
+    c = counts(cat)
+    cards = ""
+    for p in comics:
+        nums = issue_numbers(p)
+        cards += (
+            f'<div class="comic-card" style="{flag_style(p["slug"])}" '
+            f'data-search="{esc((p["title"] + " " + p["blurb"]).lower())}" '
+            f'data-audio="{"1" if audio_links(p) else "0"}">'
+            f'<a href="/properties/{p["slug"]}/"><img src="{esc(p["cover"])}" '
+            f'alt="{esc(p["title"])} cover" loading="lazy"></a>'
+            f'<p><span class="badge">FREE Issue 1</span> '
+            f'<span class="badge">{len(nums)} issues</span></p>'
+            f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
+            f'<p>{esc(short_blurb(p, 180)[0])}</p>'
+            f'<p><a class="btn" href="/properties/{p["slug"]}/">Enter this universe →</a></p></div>')
+    latest = sorted(comics, key=lambda p: -(issue_numbers(p)[-1] if issue_numbers(p) else 0))[:3]
+    latest_cards = "".join(
+        f'<div class="comic-card" style="{flag_style(p["slug"])}">'
+        f'<a href="/properties/{p["slug"]}/issues/"><img src="{esc(p["cover"])}" '
+        f'alt="{esc(p["title"])} cover" loading="lazy"></a>'
+        f'<h3><a href="/properties/{p["slug"]}/issues/">{esc(p["title"])} — Issue {issue_numbers(p)[-1]}</a></h3></div>'
+        for p in latest)
+    body = f"""<style>{FLAGSHIP_CSS}</style>
+{crumbs(("/", "Home"), ("/comics/", "Comics"))}
+<section><h2>{c["comics"]} worlds. Every Issue 1 free.</h2>
+<p class="sec-lede">Each series is its own universe with its own flagship
+page — story, characters, figurines, audiobooks, and a free first issue.</p>
+<input class="search" type="search" placeholder="Search comics…" aria-label="Search comics">
+<div class="chips"><button class="on" data-filter="all">All</button>
+<button data-filter="audio">With audiobook</button></div>
+<div class="comic-grid">{cards}</div></section>
+<section><h2>Latest issues</h2><div class="rail">{latest_cards}</div></section>
+<section><h2>Start here</h2><p class="sec-lede">New to mem20CP? Start with
+<a href="/properties/the-z-corps/">THE Z CORPS</a>, the flagship;
+<a href="/properties/dreamz/">Dreamz</a>, the winner; or
+<a href="/properties/gabes-night-out/">Gabe's Night Out</a> for the warm one.
+Every Issue 1 is free.</p></section>
+<section><div class="card"><h3>AiWarz — every universe, one card game</h3>
+<p>Exact dice set: 1 Sigil d20 + 2 Ink d6 + 1 Horde d8.</p>
+<p><a class="btn" href="/aiwarz/">Play AiWarz</a></p></div>
+{mailing_html()}</section>
+<script>
+document.querySelectorAll('.chips button').forEach(function(b){{
+ b.addEventListener('click',function(){{
+  document.querySelectorAll('.chips button').forEach(function(x){{x.classList.remove('on');}});
+  b.classList.add('on');
+  document.querySelectorAll('.comic-card[data-audio]').forEach(function(card){{
+   card.style.display=(b.dataset.filter==='all'||card.dataset.audio==='1')?'':'none';
+  }});
+ }});
+}});
+</script>"""
+    return shell(cat, "Comics", "/comics/", body,
+                 f'{c["comics"]} comic series, every Issue 1 free.')
 
 
 def render_sections(cat):
@@ -582,12 +1020,7 @@ def render_sections(cat):
                      if p["section"] == "current" and p["kind"] != "novel"]
     planned = [p for p in cat["properties"] if p["status"] == "planned"]
     return {
-        "comics/index.html": listing(
-            cat, "Comics", "/comics/", "The comic slate",
-            f'{c["comics_published"]} of {c["comics"]} comic series published, '
-            "each in its own locked visual style, each built as a future "
-            "cartoon or sitcom: recurring cast, ritual, closing beat.",
-            chr(10).join(card(p) for p in comics), banner_html=comics_banner),
+        "comics/index.html": render_comics_index(cat),
         "novels/index.html": listing(
             cat, "Novels", "/novels/", "The novels",
             f'{c["novels_complete"]} complete novels, each with its PDF and '
@@ -1373,6 +1806,9 @@ def render_sitemap(cat):
         + [f'/store/subscriptions/{x["slug"]}/' for x in subscription_plans(cat)] \
         + ["/unlock/", "/login/", "/signup/", "/library/", "/redeem/"] \
         + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
+        + [f'/properties/{s}/{sub}' for s in FLAGSHIP_ORDER
+           for sub in ("issues/", "characters/", "world/", "collect/",
+                       "watch-listen/", "fan-art/", "behind-the-scenes/")] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
     entries = "\n".join(
         f"  <url><loc>{BASE}{u}</loc><lastmod>{cat['meta']['updated']}</lastmod></url>"
@@ -1456,6 +1892,13 @@ def outputs(cat):
     for f in cat["store"].get("figurines", []):
         out[f'store/figurines/{f["comic"]}/{f["slug"]}/index.html'] = render_figurine(cat, f)
     for p in cat["properties"]:
+        if p.get("kind") == "comic" and p["slug"] in FLAGSHIP:
+            out[f'properties/{p["slug"]}/index.html'] = render_flagship(cat, p)
+            for sub in ("issues/", "characters/", "world/", "collect/",
+                        "watch-listen/", "fan-art/", "behind-the-scenes/"):
+                out[f'properties/{p["slug"]}/{sub}index.html'] = \
+                    render_flagship_sub(cat, p, sub)
+            continue
         if p["slug"] == "gabes-night-out":
             issues_nav = ('<div class="card"><h3>Issue by issue</h3>'
                           '<p>Every published issue, summarized on its own page.</p>'

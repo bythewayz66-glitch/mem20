@@ -26,6 +26,7 @@ HEAD = """<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{css}">
 <script src="{js}" defer></script>
+<script src="https://mem20.com/assets/mem20-nav.js" defer></script>
 </head>
 <body>
 """
@@ -54,6 +55,11 @@ FOOT = """<footer>
       <a href="{toon}">Z Corps</a>
       <a href="{shack}">WaterShack</a>
       <a href="https://mem20.com/">mem20.com</a>
+      <a href="https://creative.mem20.com/">creative.mem20.com</a>
+      <a href="https://x.com/mem20cp">X @mem20cp</a>
+      <a href="https://bsky.app/profile/mem20cp.bsky.social">Bluesky @mem20cp</a>
+      <a href="https://www.instagram.com/mem20cp/">Instagram @mem20cp</a>
+      <a href="https://www.facebook.com/profile.php?id=61597576964394">Facebook mem20CP</a>
     </div>
     <p class="foot-note">
       {note}<br>

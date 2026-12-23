@@ -331,6 +331,22 @@ NAV = [("/", "Home"), ("/comics/", "Comics"), ("/novels/", "Novels"),
        ("/teams/", "Teams")]
 
 
+# Social links (Jesse Dec 23, 2026): mem20cp is always the handle.
+SOCIAL = [("X @mem20cp", "https://x.com/mem20cp"),
+          ("Bluesky @mem20cp", "https://bsky.app/profile/mem20cp.bsky.social"),
+          ("Instagram @mem20cp", "https://www.instagram.com/mem20cp/"),
+          ("Facebook mem20CP", "https://www.facebook.com/profile.php?id=61597576964394"),
+          ("YouTube @mem20now", "https://www.youtube.com/@mem20now"),
+          ("TikTok mem20CP", "https://www.tiktok.com/@mert87428"),
+          ("Reddit mem20CP", "https://www.reddit.com/user/AspectLess2711/")]
+
+
+def social_html():
+    return " · ".join(
+        f'<a href="{url}" target="_blank" rel="noopener">{label}</a>'
+        for label, url in SOCIAL)
+
+
 def nav_html(active=None):
     # Navbar is identical on every page (Jesse Dec 20, 2026 23:10 MST):
     # same links, same order, same big amber Store pill, no per-page
@@ -352,7 +368,7 @@ def footer_html(cat):
             f'— the creative division of mem20. Catalog updated {esc(cat["meta"]["updated"])}; '
             f'counts computed from <a href="/catalog.json">catalog.json</a>.</span>'
             f'<span class="sp"><a href="https://mem20.com">mem20.com</a> · '
-            f'<a href="https://kilnz.mem20.com">kilnz.mem20.com</a></span>'
+            f'<a href="https://kilnz.mem20.com">kilnz.mem20.com</a><br>{social_html()}</span>'
             f'</div></footer>')
 
 

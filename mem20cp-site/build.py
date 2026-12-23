@@ -1975,8 +1975,11 @@ def validate(cat):
         # ordered sizes as a guard.
         if slug != "novels":
             expected = {"novelty": 44, "personalized": 40, "jesses-personal-collection": 4}.get(slug, 50)
-            if len(prods) != expected:
-                problems.append(f"store category {slug} must have {expected} products, got {len(prods)}")
+            # Limited special items (Jesse Dec 23, 2026 keyframe set) sit
+            # on top of the ordered category size, not inside it.
+            counted = [p for p in prods if not p.get("limited_special")]
+            if len(counted) != expected:
+                problems.append(f"store category {slug} must have {expected} products, got {len(counted)}")
         pslugs = [p["slug"] for p in prods]
         if len(pslugs) != len(set(pslugs)):
             problems.append(f"duplicate product slug in {slug}")

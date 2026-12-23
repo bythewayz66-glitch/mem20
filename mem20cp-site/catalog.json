@@ -2225,7 +2225,33 @@
     "kind": "Limited keyframe collectible",
     "price": 19.99,
     "blurb": "Actual key frames from the first Z Corps cartoon episode, Issues 1-3 as one episode: full cartoon script PDF, 90 key frames on contact sheets, 21 hero frames print and digital, provenance manifest with hashes. Limited special item, giveaway and Kickstarter add-on ready.",
-    "variants": [],
+    "limited_special": true,
+    "variants": [
+    {
+        "label": "Digital Set",
+        "design": "Script PDF plus all 90 key frames and 21 hero frames digital download, provenance manifest.",
+        "price": 19.99,
+        "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set.webp",
+        "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V1"
+    },
+    {
+        "label": "Print Hero Frames",
+        "design": "21 hero key frames printed, script PDF digital, contact sheets of all 90 frames.",
+        "price": 19.99,
+        "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set-2.webp",
+        "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V2"
+    },
+    {
+        "label": "Giveaway / Kickstarter Add-On",
+        "design": "Limited giveaway and Kickstarter add-on edition of the actual first-episode key frames with script and manifest.",
+        "price": 19.99,
+        "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set-3.webp",
+        "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V3"
+    }
+],
     "availability": "Limited special item — open to everyone",
     "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
     "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set.webp",

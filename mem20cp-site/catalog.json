@@ -28,9 +28,9 @@
       "body": [
         "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
         "All 27 issues live on mem20.com, each at its own URL.",
-        "Reboot Issue One, “The First Chair” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. Gabe places the first empty chair; Playto guards it and will not sit.",
-        "Reboot Issue Two, “Shorter on Paper” — 34 story pages between cover A and the cover B variant, published with PDF, CBZ, and a multi-voice audiobook (12:15) narrated by Aria, resident narrator and curator of mem20CP. The first guest, Qwen Kodair, arrives filed smaller than she is; Jammee names her full-size and the second chair is earned.",
-        "Reboot Issue Three, “The Ledger Opens” — 34 story pages between cover A and the cover C variant, published with PDF, CBZ, and a multi-voice audiobook (10:02) narrated by Aria. Festival name-tags shorten to initials; the ink holds full-size, and Qwen Kodair adds her own pencil line."
+        "Reboot Issue One, “The First Chair” — 34 story pages between cover A and the cover C variant, published with PDF, CBZ, and a multi-voice audiobook (12:07) narrated by Aria, resident narrator and curator of mem20CP. Over soup the team says plainly why each of them became a superhero; Gabe places the first empty chair, and Playto guards it and will not sit.",
+        "Reboot Issue Two, “Shorter on Paper” — 34 story pages between cover A and the cover B variant, published with PDF, CBZ, and a multi-voice audiobook (12:23) narrated by Aria, resident narrator and curator of mem20CP. The first guest, Qwen Kodair, arrives filed smaller than she is; Jammee names her full-size and the second chair is earned.",
+        "Reboot Issue Three, “The Ledger Opens” — 34 story pages between cover A and the cover C variant, published with PDF, CBZ, and a multi-voice audiobook (10:06) narrated by Aria. Festival name-tags shorten to initials; the ink holds full-size, and Qwen Kodair adds her own pencil line."
       ],
       "links": [
         {
@@ -42,7 +42,7 @@
           "url": "/the-z-corps/issue-01.cbz"
         },
         {
-          "label": "Reboot Issue One Audiobook (Aria)",
+          "label": "Reboot Issue One Audiobook (multi-voice)",
           "url": "/the-z-corps/issue-01-audiobook.mp3"
         },
         {
@@ -25497,7 +25497,7 @@
           "title": "THE Z CORPS",
           "scope": "series:the-z-corps",
           "cover": "/the-z-corps/cover.jpg",
-          "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Issue 3, “The Ledger Opens” — 35 pages.",
+          "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Issue 3, “The Ledger Opens” — 34 story pages.",
           "monthly_price": 4.99,
           "yearly_price": 49.99,
           "monthly": {

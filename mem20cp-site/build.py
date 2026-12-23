@@ -278,6 +278,13 @@ def links_html(links, heading="Downloads", open_outer=False):
             f'({len(links)} free)</summary>{"".join(inner)}{locked}</details>')
 
 
+def short_blurb(p, limit=340):
+    text = p["blurb"]
+    if len(text) <= limit:
+        return text, False
+    return text[:limit].rsplit(" ", 1)[0] + "\u2026", True
+
+
 def card(p):
     cover = ""
     if p.get("cover"):
@@ -285,11 +292,14 @@ def card(p):
     search = esc((p["title"] + " " + p["badge"] + " " + p["blurb"]).lower())
     feat = (f'<span class="badge featured">{esc(p.get("featured_label", "★ Featured"))}</span>'
             if p.get("featured") else "")
+    blurb, truncated = short_blurb(p)
+    more = (f'<p><a href="/properties/{p["slug"]}/">More about '
+            f'{esc(p["title"])} \u2192</a></p>' if truncated else "")
     return (
         f'      <div class="card" data-search="{search}">{cover}{feat}'
         f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
         f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
-        f'<p>{esc(p["blurb"])}</p>{links_html(p.get("links", []))}</div>'
+        f'<p>{esc(blurb)}</p>{more}{links_html(p.get("links", []))}</div>'
     )
 
 
@@ -299,12 +309,15 @@ def featured_banner(p):
     if p.get("cover"):
         cover = f'<img class="cover" src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">'
     label = esc(p.get("featured_label", "★ Featured"))
+    blurb, truncated = short_blurb(p)
+    more = (f'<p><a href="/properties/{p["slug"]}/">More about '
+            f'{esc(p["title"])} \u2192</a></p>' if truncated else "")
     return (
         f'    <div class="featured-banner">{cover}<div>'
         f'<span class="badge featured">{label}</span>'
         f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
         f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
-        f'<p>{esc(p["blurb"])}</p>{links_html(p.get("links", []))}</div></div>'
+        f'<p>{esc(blurb)}</p>{more}{links_html(p.get("links", []))}</div></div>'
     )
 
 
@@ -564,7 +577,8 @@ def render_sections(cat):
     }
 
 
-def render_page(cat, title, badge, body, links, cover=None, subscribe_slug=None):
+def render_page(cat, title, badge, body, links, cover=None, subscribe_slug=None,
+                extra_html=""):
     cover_html = ""
     if cover:
         cover_html = (f'<p><img src="{esc(cover)}" alt="{esc(title)} cover" '
@@ -588,13 +602,13 @@ def render_page(cat, title, badge, body, links, cover=None, subscribe_slug=None)
                          f'<a class="btn ghost" href="/store/subscriptions/{esc(plan["slug"])}/">Subscription details</a></p></div>')
     page_body = f"""<p style="margin-top:48px"><span class="badge">{esc(badge)}</span></p><h1>{esc(title)}</h1>
 {cover_html}{paras}
-{sub_block}
+{extra_html + chr(10) if extra_html else ''}{sub_block}
 {link_block}
 <div class="card"><h3>The method</h3><p class="note">{esc(cat["meta"]["method"])}</p></div>"""
     return shell(cat, title, "", page_body)
 
 
-def render_aiwarz(cat):
+def render_aiwarz_pages(cat):
     a = cat["aiwarz"]
     cards = chr(10).join(
         f'      <div class="card tcg-card" data-search="{esc((cd["name"]+" "+cd["series"]+" "+cd["type"]+" "+cd["rarity"]).lower())}">'
@@ -617,6 +631,7 @@ def render_aiwarz(cat):
         f'<h3>{esc(s["step"])}</h3><p>{esc(s["text"])}</p></div>'
         for n, s in enumerate(a.get("how_to_play", []), 1))
     downloads = a.get("rules_downloads", [])
+    universes = len([d for d in downloads if d.get("kind") == "comic"])
     core_dl = next((d for d in downloads if d.get("kind") == "core"), None)
     comic_dls = chr(10).join(
         f'      <div class="card"><span class="badge">{esc(d["sigil"])}</span>'
@@ -627,6 +642,26 @@ def render_aiwarz(cat):
         for d in downloads if d.get("kind") == "comic")
     core_btn = (f'<a class="btn" href="{esc(core_dl["url"])}" download>'
                 f'Core Rules PDF — free</a>') if core_dl else ''
+    sample_pic = ""
+    if a.get("sample_image"):
+        sample_pic = (f'<figure style="margin:18px auto;max-width:760px">'
+                      f'<img src="{esc(a["sample_image"])}" alt="AiWarz sample cards" '
+                      f'style="width:100%;border-radius:12px">'
+                      f'<figcaption class="note">AiWarz sample cards</figcaption></figure>')
+    aiwarz_nav = f"""
+  <section>
+    <h2>Explore AiWarz</h2>
+    <div class="grid">
+      <div class="card"><h3><a href="/aiwarz/how-to-play/">How to play</a></h3>
+      <p>One night in five steps, the dice, Hero classes and ways to play.</p></div>
+      <div class="card"><h3><a href="/aiwarz/universes/">Universes &amp; rules</a></h3>
+      <p>Free rules PDF for every universe \u2014 sigil, Hero and keyword.</p></div>
+      <div class="card"><h3><a href="/aiwarz/cards/">Sample cards</a></h3>
+      <p>Real Set 1 cards with art, stats and abilities.</p></div>
+      <div class="card"><h3><a href="{esc(a["print_and_play"])}">Print-and-play</a></h3>
+      <p>Print the free set at home and play this week.</p></div>
+    </div>
+  </section>"""
     body = f"""
   <section class="hero">
     <span class="badge">{esc(a["badge"])}</span>
@@ -634,12 +669,13 @@ def render_aiwarz(cat):
     <p class="lede">{esc(a["lede"])}</p>
     <div class="counts">
       <div><b>{a["set1"]["cards"]}</b> cards in {esc(a["set1"]["name"])}</div>
-      <div><b>15</b> universes, 15 ways to hold the fence</div>
-      <div><b>5</b> Nights Held wins — or break <b>20</b> Survivors</div>
+      <div><b>{universes}</b> universes, {universes} ways to hold the fence</div>
+      <div><b>5</b> Nights Held wins \u2014 or break <b>20</b> Survivors</div>
     </div>
+    {sample_pic}
     <p><a class="hero-store" href="{esc(a.get("store_url", "/store/aiwarz/"))}">Get AiWarz in the Store</a></p>
-    <div class="hero-store-sub">Starter $24.99 · Starter pair $44.99 · Booster $5.99 — or start free tonight</div>
-    <p><a class="btn" href="{esc(a.get("print_and_play_pdf", a["print_and_play"]))}">Print-and-play PDF — free (60 cards + rules)</a>
+    <div class="hero-store-sub">Starter $24.99 \u00b7 Starter pair $44.99 \u00b7 Booster $5.99 \u2014 or start free tonight</div>
+    <p><a class="btn" href="{esc(a.get("print_and_play_pdf", a["print_and_play"]))}">Print-and-play PDF \u2014 free (60 cards + rules)</a>
     {core_btn}
     <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
   </section>
@@ -647,24 +683,36 @@ def render_aiwarz(cat):
     <h2>Every comic is a deck waiting to happen</h2>
 {hype}
 {paras}
-    <p class="note">{esc(a["set1"]["breakdown"])} · {esc(a["set1"]["series"])}. Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter — live on Kickstarter, not yet in stock.</p>
+    <p class="note">{esc(a["set1"]["breakdown"])} \u00b7 {esc(a["set1"]["series"])}. Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter \u2014 live on Kickstarter, not yet in stock.</p>
   </section>
+{aiwarz_nav}
   <section>
-    <h2>How to play — one night, five steps</h2>
+    <h2>Get in the game</h2>
+    <div class="grid">
+{tile_grid(a.get("prices", []), price=True)}
+    </div>
+    <p><a class="hero-store" href="{esc(a.get("store_url", "/store/aiwarz/"))}">Shop AiWarz</a></p>
+    <div class="hero-store-sub">Dice sets, starters, boosters and collectibles for every universe</div>
+  </section>"""
+    how_body = f"""
+{crumbs(("/", "Home"), ("/aiwarz/", "AiWarz"), ("/aiwarz/how-to-play/", "How to play"))}
+  <section>
+    <h2>How to play \u2014 one night, five steps</h2>
+    {sample_pic}
     <div class="grid">
 {steps}
     </div>
   </section>
   <section>
     <h2>Cards decide games. Dice decide moments.</h2>
-    <p class="sec-lede">Every AiWarz player rolls 2 Ink d6, 1 Sigil d20 and 1 Horde d8 — and every die has a job in the rules.</p>
+    <p class="sec-lede">Every AiWarz player rolls 1 Sigil d20, 2 Ink d6 and 1 Horde d8 \u2014 and every die has a job in the rules.</p>
     <div class="grid">
 {tile_grid(a.get("dice", []))}
     </div>
   </section>
   <section>
     <h2>Your Hero levels up. Your survivors remember.</h2>
-    <p class="sec-lede">One named Hero leads your deck — class, abilities, levels 1–10, XP and scars across campaign games. Playto and Remainder guard every set.</p>
+    <p class="sec-lede">One named Hero leads your deck \u2014 class, abilities, levels 1\u201310, XP and scars across campaign games. Playto and Remainder guard every set.</p>
     <div class="grid">
 {tile_grid(a.get("hero_classes", []))}
     </div>
@@ -675,33 +723,43 @@ def render_aiwarz(cat):
 {tile_grid(a.get("modes", []))}
     </div>
   </section>
+{aiwarz_nav}"""
+    universes_body = f"""
+{crumbs(("/", "Home"), ("/aiwarz/", "AiWarz"), ("/aiwarz/universes/", "Universes & rules"))}
   <section>
-    <h2>Rules for every comic — free downloads</h2>
+    <h2>Rules for every comic \u2014 free downloads</h2>
     <p class="sec-lede">One rules sheet per universe: sigil, Hero, keyword, how it plays, how to build it, and how its dice roll. Start with the core rules, then take your comic to the table.</p>
+    {sample_pic}
     <p>{core_btn}</p>
     <div class="grid">
 {comic_dls}
     </div>
   </section>
-  <section>
-    <h2>Get in the game</h2>
-    <div class="grid">
-{tile_grid(a.get("prices", []), price=True)}
-    </div>
-    <p><a class="hero-store" href="{esc(a.get("store_url", "/store/aiwarz/"))}">Shop AiWarz</a></p>
-    <div class="hero-store-sub">Dice sets, starters, boosters and collectibles for every universe</div>
-    <p><a class="btn ghost" href="{esc(a["print_and_play"])}">See all 60 print-and-play cards</a>
-    <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
-  </section>
+{aiwarz_nav}"""
+    cards_body = f"""
+{crumbs(("/", "Home"), ("/aiwarz/", "AiWarz"), ("/aiwarz/cards/", "Sample cards"))}
   <section>
     <h2>Sample cards</h2>
     <p class="sec-lede">From the 60-card sample list for Set 1.</p>
-    <input class="search" type="search" placeholder="Search cards…" aria-label="Search AiWarz cards">
+    <input class="search" type="search" placeholder="Search cards\u2026" aria-label="Search AiWarz cards">
     <div class="grid">
 {cards}
     </div>
-  </section>"""
-    return shell(cat, "AiWarz TCG", "/aiwarz/", body, a["lede"])
+    <p><a class="btn ghost" href="{esc(a["print_and_play"])}">See all 60 print-and-play cards</a></p>
+  </section>
+{aiwarz_nav}"""
+    return {
+        "aiwarz/index.html": shell(cat, "AiWarz TCG", "/aiwarz/", body, a["lede"]),
+        "aiwarz/how-to-play/index.html": shell(
+            cat, "AiWarz \u2014 How to play", "/aiwarz/", how_body,
+            "How to play AiWarz: five steps, 1 Sigil d20, 2 Ink d6, 1 Horde d8."),
+        "aiwarz/universes/index.html": shell(
+            cat, "AiWarz \u2014 Universes & rules", "/aiwarz/", universes_body,
+            "Free AiWarz rules PDF for every mem20CP universe."),
+        "aiwarz/cards/index.html": shell(
+            cat, "AiWarz \u2014 Sample cards", "/aiwarz/", cards_body,
+            "AiWarz Set 1 sample cards with art, stats and abilities."),
+    }
 
 
 def store_products(cat, slug):
@@ -1172,6 +1230,22 @@ def render_press(cat):
     Counts and the Kickstarter URL come from catalog.json, never hardcoded."""
     c = counts(cat)
     ks = cat["meta"]["kickstarter"]["url"]
+    universes = len([d for d in cat["aiwarz"].get("rules_downloads", [])
+                     if d.get("kind") == "comic"])
+    covers = {p["slug"]: p for p in cat["properties"]}
+    press_pics = "".join(
+        f'<figure style="margin:0"><img src="{esc(covers[slug]["cover"])}" '
+        f'alt="{esc(covers[slug]["title"])} cover" loading="lazy" '
+        f'style="width:100%;border-radius:12px">'
+        f'<figcaption class="note">{esc(covers[slug]["title"])} cover</figcaption></figure>'
+        for slug in ("the-z-corps", "dreamz", "gabes-night-out")
+        if covers.get(slug, {}).get("cover"))
+    if cat["aiwarz"].get("sample_image"):
+        press_pics += (
+            f'<figure style="margin:0"><img src="{esc(cat["aiwarz"]["sample_image"])}" '
+            f'alt="AiWarz sample cards" loading="lazy" '
+            f'style="width:100%;border-radius:12px">'
+            f'<figcaption class="note">AiWarz sample cards</figcaption></figure>')
     body = f"""
 {crumbs(("/", "Home"), ("/press/", "Press"))}
   <section>
@@ -1180,21 +1254,26 @@ def render_press(cat):
     <p class="sec-lede">mem20CP's {c['comics']} comic series are free to read online; a $15,000
     Kickstarter to January 19, 2027 funds print, collectibles and the AiWarz
     cards-and-dice game.</p>
+    {press_pics.split("</figure>")[0]}</figure>
+    <p><a class="btn ghost" href="/press/photos/">Press photos \u2192</a></p>
     <p>LA JARA, Colorado — Independent creator Jesse Moore has launched a
     Kickstarter campaign for creative mem20 / mem20CP, a comics and
     collectibles line already published online at
     <a href="https://creative.mem20.com">creative.mem20.com</a>. The campaign
     seeks $15,000 and ends January 19, 2027, with reward tiers from $19.</p>
     <p>mem20CP currently publishes {c['comics']} comic series, with every
-    Issue 1 free to read and multi-voice audiobooks for its books. Its
-    priority series, Dreamz, runs 150 pages an issue, with a 300-page special
-    edition. The Kickstarter funds print editions, collectibles and next
-    issues across the catalog.</p>
+    Issue 1 free to read. Audiobooks run across the catalog: multi-voice on
+    the newest issues \u2014 Gabe's Night Out Issues 2 and 3 included, with
+    Issue 5's new multi-voice edition still in production \u2014 and
+    Aria-narrated on earlier ones. Its priority series, Dreamz, runs 150
+    pages an issue from Issue 6, with 300-page special editions. The
+    Kickstarter funds print editions, collectibles and next issues across
+    the catalog.</p>
     <p>The campaign also includes AiWarz, a cards-and-dice trading card game
-    set in a zombie-overrun La Jara. Players field Heroes who level from 1 to
-    10, build sigil decks, and win by holding five Nights or saving 20
-    Survivors, using exactly two six-sided dice, one twenty-sided die and one
-    eight-sided die.</p>
+    set in a zombie-overrun La Jara, drawing on all {universes} mem20CP
+    universes. Players field Heroes who level from 1 to 10, build sigil
+    decks, and win by holding 5 Nights Held or breaking the other camp's 20
+    Survivors, rolling exactly 1 Sigil d20, 2 Ink d6 and 1 Horde d8.</p>
     <p>mem20CP is a human-directed AI creative project, disclosed plainly on
     the campaign page: Moore directs the work with Playto, his cofounder and
     Chief of Staff, and readers can judge the finished comics free before
@@ -1212,8 +1291,40 @@ def render_press(cat):
                  "comics and the AiWarz card game. Media contact by email.")
 
 
+def render_press_photos(cat):
+    covers = {p["slug"]: p for p in cat["properties"]}
+    pics = "".join(
+        f'<figure style="margin:0"><img src="{esc(covers[slug]["cover"])}" '
+        f'alt="{esc(covers[slug]["title"])} cover" loading="lazy" '
+        f'style="width:100%;border-radius:12px">'
+        f'<figcaption class="note">{esc(covers[slug]["title"])} cover</figcaption></figure>'
+        for slug in ("the-z-corps", "dreamz", "gabes-night-out")
+        if covers.get(slug, {}).get("cover"))
+    if cat["aiwarz"].get("sample_image"):
+        pics += (
+            f'<figure style="margin:0"><img src="{esc(cat["aiwarz"]["sample_image"])}" '
+            f'alt="AiWarz sample cards" loading="lazy" '
+            f'style="width:100%;border-radius:12px">'
+            f'<figcaption class="note">AiWarz sample cards</figcaption></figure>')
+    body = f"""
+{crumbs(("/", "Home"), ("/press/", "Press"), ("/press/photos/", "Press photos"))}
+  <section>
+    <h2>Press photos</h2>
+    <p class="sec-lede">Covers and cards from the catalog, captioned as what
+    they are. Media contact by email:
+    <a href="mailto:playto@mem20.com">playto@mem20.com</a>.</p>
+    <div class="grid">{pics}</div>
+    <p><a class="btn ghost" href="/press/">\u2190 Press release</a></p>
+  </section>"""
+    return shell(cat, "Press photos", "/press/", body,
+                 "mem20CP press photos: comic covers and AiWarz sample cards.")
+
+
 def render_sitemap(cat):
-    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/store/", "/watch/", "/planned/", "/teams/", "/press/"] \
+    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/aiwarz/how-to-play/",
+            "/aiwarz/universes/", "/aiwarz/cards/", "/store/", "/watch/",
+            "/planned/", "/teams/", "/press/", "/press/photos/",
+            "/properties/gabes-night-out/issues/"] \
         + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
         + [f'/store/figurines/{g["slug"]}/' for g in cat["store"].get("figurine_comics", [])] \
         + [f'/store/figurines/{f["comic"]}/{f["slug"]}/' for f in cat["store"].get("figurines", [])] \
@@ -1238,8 +1349,9 @@ def outputs(cat):
     """Map of site-relative path -> rendered content."""
     out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat)}
     out.update(render_sections(cat))
-    out["aiwarz/index.html"] = render_aiwarz(cat)
+    out.update(render_aiwarz_pages(cat))
     out["press/index.html"] = render_press(cat)
+    out["press/photos/index.html"] = render_press_photos(cat)
     out["store/index.html"] = render_store(cat)
     out["store/thanks/index.html"] = shell(
         cat, "Thank you", "/store/",
@@ -1296,6 +1408,22 @@ def outputs(cat):
     for f in cat["store"].get("figurines", []):
         out[f'store/figurines/{f["comic"]}/{f["slug"]}/index.html'] = render_figurine(cat, f)
     for p in cat["properties"]:
+        if p["slug"] == "gabes-night-out":
+            issues_nav = ('<div class="card"><h3>Issue by issue</h3>'
+                          '<p>Every published issue, summarized on its own page.</p>'
+                          '<p><a class="btn" href="/properties/gabes-night-out/issues/">'
+                          'Read the issue summaries \u2192</a></p></div>')
+            out[f'properties/{p["slug"]}/index.html'] = render_page(
+                cat, p["title"], p["badge"], p["body"][:2], p.get("links", []),
+                p.get("cover"), subscribe_slug=p["slug"], extra_html=issues_nav)
+            back_nav = ('<div class="card"><h3>Back to the series</h3>'
+                        '<p><a class="btn ghost" href="/properties/gabes-night-out/">'
+                        '\u2190 Gabe\'s Night Out</a></p></div>')
+            out[f'properties/{p["slug"]}/issues/index.html'] = render_page(
+                cat, p["title"] + " \u2014 Issues", p["badge"], p["body"][1:],
+                p.get("links", []), p.get("cover"), subscribe_slug=p["slug"],
+                extra_html=back_nav)
+            continue
         out[f'properties/{p["slug"]}/index.html'] = render_page(
             cat, p["title"], p["badge"], p["body"], p.get("links", []), p.get("cover"),
             subscribe_slug=p["slug"] if p["kind"] == "comic" else None)

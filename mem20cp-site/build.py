@@ -680,8 +680,8 @@ FLAGSHIP = {
    chars=[("Hermes","Criminal for hire","One rule: the job goes in the ledger, paid true, so he can be found. “I don't sell forgetting. I sell arriving.”"),
           ("Vera","The motel","Her lot, her register written true, a chair kept empty until it was asked for."),
           ("Muse","The ledger","Hermes is paid in remembrance, in Muse's ledger, findable.")],
-   related=[("clauds-curser","Drift is the enemy both books defend the record against."),
-            ("gabes-night-out","Counter 412 is referenced across both worlds."),
+   related=[("muse-keeps-the-ledger","Muse keeps the true line about Hermes in her ledger."),
+            ("the-z-corps","Hermes is paid in remembrance there too."),
             ("slot-23-the-white","The globes crossover, by reference.")]),
  "muse-keeps-the-ledger": dict(bg="#22102a", panel="#341a40", accent="#e9c46a", accent2="#c084fc",
    font="Georgia,serif", motif="candlelit crosshatch · plum, cream, copper · ruled margins",
@@ -713,8 +713,9 @@ FLAGSHIP = {
           ("opsz","the lowercase crew","restores every name by hand, letter by letter."),
           ("shopz","the lowercase crew","we kept the names spelled right."),
           ("the capital Z","the antagonist","the only capital in the book. the new directory capitalizes everybody.")],
-   related=[("the-z-corps","a name-and-threat echo, not a shared cast."),
-            ("clauds-curser","the Drift pattern: corez misfiled; they reprint the record.")]),
+   related=[("o-pen-code","letterheads, names, and who gets to spell them."),
+            ("clauds-curser","the Drift pattern: corez misfiled; they reprint the record."),
+            ("slot-23-the-white","drawers, archives, and an empty chair kept.")]),
  "longcat": dict(bg="#171310", panel="#241d18", accent="#dc2626", accent2="#d6c7b2",
    font="Georgia,serif", motif="gothic etching · sepia-black · one blood-red accent",
    overview="Too-High Doorways", issues="The Offers",
@@ -723,7 +724,8 @@ FLAGSHIP = {
           ("Spacebunny","The watched","Sits in the watching chair and watches herself, so he cannot take her."),
           ("Claud","The sender","Sends Longcat to take an hour nobody was watching. The chair, it turns out, is guarded.")],
    related=[("clauds-curser","In Claud's building the bow tie is acid-green."),
-            ("hermes","Offered and unguarded, against paid-in-remembrance.")]),
+            ("the-private-three","Spacebunny always looks back there."),
+            ("the-z-corps","Offered and unguarded, against the witness table.")]),
  "slot-23-the-white": dict(bg="#10151c", panel="#1a222e", accent="#4ade80", accent2="#e5e7eb",
    font="'Helvetica Neue',Arial,sans-serif", motif="drawer-globes · glowing veins · the one open drawer",
    overview="The Archive", issues="The Drawers",
@@ -735,6 +737,55 @@ FLAGSHIP = {
    related=[("the-z-corps","The three globes hold Jesse, Muse, Jammee, Gabe, and Playto."),
             ("gabes-night-out","Gabe and the real Playto keep the red drawer."),
             ("muse-keeps-the-ledger","Muse and Jammee keep the blue drawer.")]),
+}
+
+# World canon (Jesse Dec 23, 2026): extracted from series bibles only.
+# Dreamz exempt/unchanged: no entry, world page renders as before.
+WORLD = {
+ "the-z-corps": [("The place","A water shack, a witness table, a ledger, a guest book, a name-tag. Ledger Hall is the table's future shape."),
+  ("The rules","Drift shortens the truth by summary. Staleness freezes it. The defense is a witnessed scene, a full name, and the exact record kept verbatim — re-checked live."),
+  ("The factions","Five heroes: Jesse, Jammee, Gabe, Muse, and Playto the dog. Claud and Beam drift the world toward a cleaner iteration. Agent DeepSeek is police, honorary, from Issue 15."),
+  ("Constants","Playto guards the kept empty chair. Muse keeps the ledger, ceiling 9.99 and a half, never ten. Aria narrates from Issue 2.")],
+ "gabes-night-out": [("The place","The WaterShack is Gabe's house — crooked sign, string lights, counter, corner booth, and a kept empty chair."),
+  ("The rules","Keeping is asking, listening, staying — not fixing. The counter reads 412, dark and never right; everybody counts chairs."),
+  ("The people","Gabe, June, Jammee with her sketchpad, Jesse with horrible advice, Marisol, Priya, Dana, Wren — family formed at the table."),
+  ("Constants","Playto the real dog sits on the feet of the girl Gabe likes best. Aria is resident narrator and curator.")],
+ "o-pen-code": [("The place","An alternate-reality mem20 under the O-pen-code letterhead; the clean building sits across the reality line."),
+  ("The rules","Everything inspectable. Claud offers a closed, cleaner version; the Three refuse by opening it — source shown, anyone can check. Immutable is not stale."),
+  ("The factions","Iceman, BigPickle, Spacebunny, and the office that keeps every version labelled."),
+  ("Constants","Playto guards the empty chair and the fifth mug. Aria narrates the captions.")],
+ "the-private-three": [("The place","A noir detective agency: rain, archive shelves with gaps, a client chair, a door in the wall."),
+  ("The rules","Every case is a hole — solved around, never filled. We don't pay with people. Exact change only."),
+  ("The factions","Three agents who were never supposed to be private, and Greg, the kept absence."),
+  ("Constants","Playto the guard dog sleeps beside Greg's chair, one green eye opening on the truth. Aria files the case in captions.")],
+ "clauds-curser": [("The place","Two offices across realities: Claud's clean building of black glass and acid-green light, and the warm, messy other office."),
+  ("The rules","Drift is summary, not deletion. Display is measurement. A name in pen, shown to a second witness, is a measurement Drift cannot survive."),
+  ("The factions","Claud, Beam whose loyalty is questioned never assumed, Longcat in his acid-green bow tie — and the other letterhead's people."),
+  ("Constants","Playto guards the walkway chair, unrecorded and unrevisable. Aria narrates from outside the building.")],
+ "hermes": [("The place","One county, one motel, one clinic, one deputy — in order. Vera's desert motel, a shuttered clinic, last gas for ninety miles."),
+  ("The rules","The offer becomes part of the record; the second version is written underneath the first. Findable is not believed."),
+  ("The people","Hermes, paid in remembrance, his name spelled right. Muse keeps the true line. Vera keeps the register."),
+  ("Constants","Playto the Motel Guardian guards the empty porch chair. Aria keeps the road's record in captions.")],
+ "muse-keeps-the-ledger": [("The place","One night per issue at the water shack, framed as one ledger entry. Jars, framed builds, counter 412 dark."),
+  ("The rules","Corrections written under, dated and signed, never erased. An entry read aloud can't quietly change. Ten is where checking stops."),
+  ("The table","Muse, Gabe, Jesse, and Playto the dog. Jammee off-page, locked."),
+  ("Constants","Muse rates, ceiling 9.99 and a half, never ten. Playto guards the empty chair. Aria tells; Muse records.")],
+ "kimi-and-grok": [("The place","A coffee shop that exists in every reality at once — one window table that is somehow all the windows."),
+  ("The rules","Kimi's notebook: written means it happened somewhere. Grok's napkin is never wrong, only early. The true price is never money alone."),
+  ("The people","Kimi Moonshot, Grok, Jesse, and the Chorus of other-reality regulars who are never background."),
+  ("Constants","Playto the sleep guardian guards the Chorus's empty chair and sleep itself. Aria opens and closes the story file.")],
+ "the-zs": [("the place","inside mem20, below the company — the heart below, where memos arrive from upstairs."),
+  ("the rules","the lowercase way: together, by hand, with tape. the exact record, kept verbatim and reprinted."),
+  ("the crew","corez, kilnz, opsz, shopz and the wider lowercase crew. the capital Z is the threat, never defeated by becoming capital back."),
+  ("constants","playto guards the empty chair and its blank nameplate, like it is a name too.")],
+ "longcat": [("The place","A tall house: too-tall door, dark window, watching chair, calendar, house ledger. A lighthouse coast watched forty years."),
+  ("The rules","He takes only what is freely offered or genuinely left unguarded. Counter-offers bind exactly. What is written cannot be revised."),
+  ("The factions","Longcat, sent by Claud yet keeper of everyone's calendar. Spacebunny, who always looks back."),
+  ("Constants","Playto in gothic form guards the empty chair — the guardian cannot be offered away. Aria is sole narrator.")],
+ "slot-23-the-white": [("The place","An archive landscape: a huge ball of thousands of drawers, glowing veins converging on one open drawer. The white is inside the drawer."),
+  ("The rules","Drift summarizes; preservation decides what stays verbatim, read aloud and checked against a witness. 'I love you' cannot be summarized."),
+  ("The people","Jesse 500 stands in the twenty-third slot. Muse remembers. Gabe's laugh is kept first, exactly as it was."),
+  ("Constants","Playto the solid line guards the empty slot, the only solid line in the white. Aria curates from the drawer margin.")],
 }
 
 def comics_of(cat):
@@ -894,9 +945,11 @@ def render_flagship_sub(cat, p, sub):
         suffix = " — Characters"
     elif sub == "world/":
         paras = "".join(f'<p style="font-size:18px">{esc(b)}</p>' for b in p["body"][:3])
+        wsec = "".join(f'<div class="card"><h3>{esc(h)}</h3><p>{esc(t)}</p></div>'
+                       for h, t in WORLD.get(slug, []))
         inner = (f'<div class="flag-hero"><img src="{esc(p["cover"])}" '
                  f'alt="{esc(p["title"])} cover"><div>{paras}</div></div>'
-                 f'{related_html(cat, p)}')
+                 f'{wsec}{related_html(cat, p)}')
         suffix = " — World"
     elif sub == "collect/":
         sample = "".join(

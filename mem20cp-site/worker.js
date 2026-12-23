@@ -126,9 +126,659 @@ function resolvePath(pathname) {
   return segments.join("/");
 }
 
+
+// ---------------------------------------------------------------------------
+// Accounts + My Library (Jesse Dec 23, 2026): email + hashed-password
+// accounts in the same KV namespace as unlock codes (prefixed keys, so
+// existing barcode-code records are untouched). Passwords are
+// PBKDF2-HMAC-SHA256 with a per-account random salt (Argon2 is not
+// available in Workers); session tokens are opaque, only their SHA-256
+// hash is stored. Magic-link sign-in is gated on SMTP Jesse must
+// provide/approve (same blocker as Reward Forge reset mail), so v1 is
+// password-first per spec and password reset is owner-assisted.
+// Entitlements live on the account record: redeeming a barcode/code or
+// returning from a Stripe subscription ties that scope to the account
+// permanently (subscription scopes keep their Stripe subscription id and
+// period-end expiry, re-verified live by the premium origin on serve).
+// ---------------------------------------------------------------------------
+const SESSION_TTL = 30 * 24 * 3600; // absolute expiry, seconds
+const PBKDF2_ITERATIONS = 120000;
+const LIBRARY_PAGE_SIZE = 12;
+
+function escHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function b64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-")
+    .replace(/\//g, "_").replace(/=+$/, "");
+}
+function unb64url(text) {
+  const bin = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+async function passwordHash(password, saltB64, iterations) {
+  const key = await crypto.subtle.importKey("raw",
+    new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: unb64url(saltB64), iterations },
+    key, 256);
+  return b64url(new Uint8Array(bits));
+}
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+const normEmail = e => (e || "").toString().trim().toLowerCase();
+const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
+async function accountKey(email) { return "acct:" + await sha256hex(email); }
+async function loadAccount(env, email) {
+  if (!env.UNLOCK_CODES) return null;
+  return env.UNLOCK_CODES.get(await accountKey(email), "json").catch(() => null);
+}
+async function saveAccount(env, acct) {
+  await env.UNLOCK_CODES.put(await accountKey(acct.email), JSON.stringify(acct));
+}
+function addEntitlement(acct, scope, source, exp, sub) {
+  acct.ent = acct.ent || [];
+  const hit = acct.ent.find(e => e.scope === scope && (e.sub || null) === (sub || null));
+  if (hit) {
+    if (!exp) hit.exp = null;
+    else if (hit.exp) hit.exp = Math.max(hit.exp, exp);
+    hit.source = hit.source || source;
+  } else {
+    acct.ent.push({ scope, source, exp: exp || null, sub: sub || null,
+      granted: new Date().toISOString() });
+  }
+  if (scope === "*") acct.role = "owner";
+}
+function entitlementFor(acct, pathname) {
+  if (!acct) return null;
+  if (acct.role === "owner") return { scope: "*", source: "owner" };
+  const now = Math.floor(Date.now() / 1000);
+  for (const ent of acct.ent || []) {
+    if (ent.exp && ent.exp < now) continue;
+    if (scopeAllows(ent, pathname)) return ent;
+  }
+  return null;
+}
+// Subscription entitlements near/past period end: ask the premium origin
+// (jnet1, where the Stripe secret lives) whether the subscription is
+// still live, so renewals extend the account and cancellations lapse.
+async function refreshSubscriptions(env, acct) {
+  if (!env.PREMIUM_ORIGIN_SECRET || !acct) return acct;
+  const now = Math.floor(Date.now() / 1000);
+  let changed = false;
+  for (const ent of acct.ent || []) {
+    if (!ent.sub || (ent.exp && ent.exp > now + 86400)) continue;
+    const res = await fetch(
+      `https://premium-origin.mem20.com/__verify-subscription-id?subscription=${encodeURIComponent(ent.sub)}`,
+      { headers: { "x-premium-origin-secret": env.PREMIUM_ORIGIN_SECRET } })
+      .catch(() => null);
+    const data = res && res.ok ? await res.json().catch(() => null) : null;
+    if (data && data.expires && data.expires !== ent.exp) {
+      ent.exp = data.expires; ent.scope = data.scope || ent.scope; changed = true;
+    }
+  }
+  if (changed) await saveAccount(env, acct);
+  return acct;
+}
+async function startSession(env, acct) {
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.UNLOCK_CODES.put("sess:" + await sha256hex(token), JSON.stringify({
+    e: await sha256hex(acct.email),
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL }),
+    { expirationTtl: SESSION_TTL });
+  return token;
+}
+function sessionCookies(token) {
+  return [
+    `cp_session=${token}; Path=/; Max-Age=${SESSION_TTL}; HttpOnly; Secure; SameSite=Lax`,
+    `cp_signed=1; Path=/; Max-Age=${SESSION_TTL}; Secure; SameSite=Lax`,
+  ];
+}
+function clearSessionCookies() {
+  return [
+    "cp_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
+    "cp_signed=; Path=/; Max-Age=0; Secure; SameSite=Lax",
+  ];
+}
+async function currentSession(request, env) {
+  const cookie = request.headers.get("cookie") || "";
+  const m = cookie.match(/cp_session=([A-Za-z0-9_\-]+)/);
+  if (!m || !env.UNLOCK_CODES) return null;
+  const rec = await env.UNLOCK_CODES.get(
+    "sess:" + await sha256hex(m[1]), "json").catch(() => null);
+  if (!rec || rec.exp < Math.floor(Date.now() / 1000)) return null;
+  const acct = await env.UNLOCK_CODES.get("acct:" + rec.e, "json").catch(() => null);
+  return acct ? { acct, token: m[1] } : null;
+}
+async function csrfToken(env, token) {
+  return hmacHex(env.UNLOCK_SECRET || "", "csrf:" + await sha256hex(token));
+}
+function originOk(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try { return new URL(origin).host === new URL(request.url).host; }
+  catch { return false; }
+}
+async function rateLimited(env, request, bucket, limit) {
+  if (!env.UNLOCK_CODES) return false;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const key = "rl:" + await sha256hex(bucket + ":" + ip);
+  const count = Number(await env.UNLOCK_CODES.get(key).catch(() => null) || 0);
+  if (count >= limit) return true;
+  await env.UNLOCK_CODES.put(key, String(count + 1), { expirationTtl: 900 });
+  return false;
+}
+function safeNext(next) {
+  const n = (next || "").toString();
+  return /^\/(?!\/)[A-Za-z0-9\-._~!$&'()*+,;=:@%\/?#]*$/.test(n) ? n : "/library/";
+}
+// A legacy anonymous unlock (barcode or subscription cookie from before
+// accounts) claims into the account on sign-up / sign-in, so nobody who
+// already unlocked something loses it.
+async function claimUnlockCookie(request, env, acct) {
+  const unlock = await unlockScope(request, env);
+  if (!unlock || !unlock.scope) return false;
+  addEntitlement(acct, unlock.scope, unlock.sub ? "subscription" : "code",
+    unlock.exp || null, unlock.sub || null);
+  await saveAccount(env, acct);
+  return true;
+}
+// Validate a barcode/code exactly like the anonymous unlock, then tie it
+// to the account. Per-copy KV codes become single-account: a code already
+// redeemed by a different account is denied without naming anyone.
+async function redeemCode(env, acct, rawCode) {
+  const code = (rawCode || "").toString().trim().toUpperCase();
+  if (!code) return { ok: false, error: "Enter your barcode or unlock code." };
+  const hashes = new Set([OWNER_HASH,
+    ...((env.UNLOCK_CODE_HASHES || "").split(",").map(x => x.trim()).filter(Boolean))]);
+  const digest = await sha256hex(code);
+  if (hashes.has(digest)) {
+    addEntitlement(acct, "*", "code", null, null);
+    await saveAccount(env, acct);
+    return { ok: true, scope: "*" };
+  }
+  if (!env.UNLOCK_CODES) return { ok: false, error: "Redemption is unavailable right now." };
+  const rec = await env.UNLOCK_CODES.get(digest, "json").catch(() => null);
+  if (!rec || !rec.scope || rec.revoked)
+    return { ok: false, error: "That code did not unlock. Check it and try again." };
+  const me = await sha256hex(acct.email);
+  if (rec.redeemedBy && rec.redeemedBy !== me)
+    return { ok: false, error: "That code has already been redeemed. If it came with your purchase, contact mem20cp for help." };
+  if (!rec.redeemedBy) {
+    rec.redeemedBy = me;
+    rec.redeemedAt = new Date().toISOString();
+    await env.UNLOCK_CODES.put(digest, JSON.stringify(rec));
+  }
+  addEntitlement(acct, rec.scope, "code", null, null);
+  await saveAccount(env, acct);
+  return { ok: true, scope: rec.scope };
+}
+
+// --- Account pages: separate short pages, pictures, identical navbar ----
+// Navbar markup mirrors build.py nav_html() (thin strip, hamburger left,
+// sign-in top right); signed-in pages swap the top-right links.
+const NAV_LINKS = [["/", "Home"], ["/comics/", "Comics"], ["/novels/", "Novels"],
+  ["/aiwarz/", "AiWarz TCG"], ["/store/", "Store"],
+  ["/watch/", "Watch / Listen"], ["/planned/", "Planned"], ["/teams/", "Teams"]];
+function navHtml(acct) {
+  const links = NAV_LINKS.map(([href, label]) =>
+    href === "/store/"
+      ? `<a href="${href}" class="store-link">${label}</a>`
+      : `<a href="${href}">${label}</a>`).join("");
+  const account = acct
+    ? `<a href="/library/">My Library</a><a href="/account/">Account</a>` +
+      `<form method="post" action="/logout" class="signout">` +
+      `<button type="submit">Sign out</button></form>`
+    : `<a href="/login/">Sign in</a>`;
+  return `<header><div class="wrap"><nav>` +
+    `<input type="checkbox" id="nav-toggle" class="nav-toggle">` +
+    `<label for="nav-toggle" class="hamburger" aria-label="Menu">&#9776;</label>` +
+    `<a class="logo" href="/"><b>mem20</b> Creative Productions</a>` +
+    `<div class="links">${links}<a href="https://mem20.com">mem20.com</a></div>` +
+    `<div class="account-links" id="account-links">${account}</div>` +
+    `</nav></div></header>`;
+}
+const ACCOUNT_CSS = `:root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--line:#1e3a44}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55;background-image:radial-gradient(900px 520px at 72% 0%,rgba(45,212,191,.14),transparent 60%)}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;backdrop-filter:blur(10px);background:rgba(13,24,29,.9);border-bottom:1px solid var(--line);z-index:10}
+nav{display:flex;align-items:center;gap:16px;padding:8px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:19px;color:var(--white)}.logo b{color:var(--teal)}
+nav .links{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;margin-left:auto}
+nav .links a{color:var(--muted)}nav .links a:hover{color:var(--teal);text-decoration:none}
+nav .links a.store-link{background:var(--amber);color:#231a00;font-weight:900;border-radius:999px;padding:5px 16px}
+.account-links{display:flex;gap:14px;align-items:center;font-size:15px;font-weight:700}
+.account-links a{color:var(--teal)}
+.signout{margin:0}.signout button{background:none;border:0;color:var(--muted);font:inherit;font-weight:700;cursor:pointer;padding:0}
+.nav-toggle{position:absolute;opacity:0;pointer-events:none}
+.hamburger{display:none;cursor:pointer;font-size:24px;line-height:1;color:var(--white);padding:4px 6px}
+@media(max-width:860px){.hamburger{display:block}nav .links{display:none;width:100%;flex-direction:column;gap:10px;padding:8px 0}.nav-toggle:checked~.links{display:flex}.account-links{margin-left:auto}}
+section{padding:36px 0 8px}h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
+.sec-lede{color:var(--muted);max-width:780px;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.card img.cover{width:100%;aspect-ratio:1/1;object-fit:contain;background:#0a1418;border-radius:10px;display:block;margin-bottom:12px}
+.card h3{margin:8px 0 6px;font-size:20px}.card p{color:var(--muted);margin:0;font-size:15px}
+.badge{display:inline-block;border:1px solid var(--teal-d);color:var(--teal);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.btn{display:inline-block;margin-top:14px;background:var(--teal);color:#06231f;font-weight:800;border-radius:999px;padding:10px 22px;border:0;font:inherit;cursor:pointer}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal-d)}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+.error{border:1px solid #7a2b2b;background:#2b1414;color:#fca5a5;border-radius:12px;padding:12px 16px;max-width:560px}
+.ok{border:1px solid var(--teal-d);background:#0d2b26;color:#99f6e4;border-radius:12px;padding:12px 16px;max-width:560px}
+form.account{display:grid;gap:14px;max-width:460px}
+form.account label{display:grid;gap:6px;font-weight:700}
+form.account input{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;width:100%}
+.cover-strip{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.cover-strip img{width:110px;aspect-ratio:1/1;object-fit:contain;background:#0a1418;border-radius:10px}
+.cat-links{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.cat-links a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:14px}
+.cat-links a.active{color:var(--teal);border-color:var(--teal-d);font-weight:800}
+.pager{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0;align-items:center}
+.pager a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted)}
+.dl-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.dl-list a{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid var(--teal-d);border-radius:999px;padding:2px 8px;color:var(--teal)}
+footer{border-top:1px solid var(--line);margin-top:56px;padding:28px 0 40px;color:var(--muted);font-size:15px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer .sp{margin-left:auto}`;
+function accountPage(title, acct, body, status = 200, extraCookies = []) {
+  const headers = new Headers({
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "private, no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "same-origin",
+    "x-frame-options": "DENY",
+    "content-security-policy":
+      "default-src 'self'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://buy.stripe.com",
+  });
+  for (const c of extraCookies) headers.append("set-cookie", c);
+  return new Response(`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>${escHtml(title)} — mem20 Creative Productions</title>
+<style>${ACCOUNT_CSS}</style></head><body>
+${navHtml(acct)}
+<div class="wrap">${body}</div>
+<footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — mem20CP by Jesse and Playto. Find us as <b>@mem20cp</b>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="/library/">My Library</a></span></div></footer>
+</body></html>`, { status, headers });
+}
+function redirect303(location, cookies = []) {
+  const headers = new Headers({ location, "cache-control": "private, no-store" });
+  for (const c of cookies) headers.append("set-cookie", c);
+  return new Response(null, { status: 303, headers });
+}
+async function fetchCatalog() {
+  const res = await fetch(`${RAW}/catalog.json`,
+    { cf: { cacheTtl: 300, cacheEverything: true } }).catch(() => null);
+  if (!res || !res.ok) return null;
+  return res.json().catch(() => null);
+}
+function coverStrip(cat, limit = 6) {
+  if (!cat) return "";
+  const covers = (cat.properties || [])
+    .filter(p => p.cover && p.status !== "planned").slice(0, limit);
+  if (!covers.length) return "";
+  return `<div class="cover-strip">` + covers.map(p =>
+    `<a href="/properties/${escHtml(p.slug)}/"><img src="${escHtml(p.cover)}" alt="${escHtml(p.title)} cover" loading="lazy"></a>`
+  ).join("") + `</div>`;
+}
+function subscriptionPrice(cat) {
+  const plans = (cat && cat.store && cat.store.subscriptions &&
+    cat.store.subscriptions.plans) || [];
+  const prices = plans.map(p => p.monthly_price).filter(x => typeof x === "number");
+  return prices.length ? Math.min(...prices) : null;
+}
+function fmtPrice(n) { return n == null ? "" : `$${n.toFixed(2)}/month`; }
+
+async function handleAccountRoute(request, env, url) {
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  const method = request.method;
+  const session = await currentSession(request, env);
+  const acct = session ? session.acct : null;
+
+  if (path === "/logout" && method === "POST") {
+    if (!originOk(request)) return new Response("forbidden\n", { status: 403 });
+    if (session)
+      await env.UNLOCK_CODES.delete("sess:" + await sha256hex(session.token));
+    return redirect303("/", clearSessionCookies());
+  }
+
+  if (path === "/login" || path === "/signup") {
+    const isSignup = path === "/signup";
+    const next = safeNext(url.searchParams.get("next"));
+    if (acct && method === "GET") return redirect303(next);
+    if (method === "GET") {
+      const cat = await fetchCatalog();
+      const claimed = await unlockScope(request, env);
+      const claimNote = claimed && claimed.scope
+        ? `<p class="ok">You already unlocked premium on this device — sign ${isSignup ? "up" : "in"} and it moves into your library.</p>` : "";
+      const body = `<section><h2>${isSignup ? "Create your free account" : "Sign in"}</h2>
+<p class="sec-lede">${isSignup
+  ? "Your account holds your library: every issue you unlock with a barcode, buy, or subscribe to, on every device. Issue 1 of every series stays free, account or not."
+  : "Welcome back. Your library — every unlocked issue, special and audiobook — is waiting."}</p>
+${claimNote}${coverStrip(cat)}
+<form class="account" method="post" action="${path}">
+<input type="hidden" name="next" value="${escHtml(next)}">
+<label>Email <input name="email" type="email" required autocomplete="email"></label>
+<label>Password <input name="password" type="password" required autocomplete="${isSignup ? "new-password" : "current-password"}" ${isSignup ? 'minlength="10"' : ""}></label>
+${isSignup ? `<label>Confirm password <input name="confirm" type="password" required autocomplete="new-password" minlength="10"></label>` : ""}
+<p><button class="btn" type="submit">${isSignup ? "Create account" : "Sign in"}</button></p>
+</form>
+<p class="note">${isSignup
+  ? `Already have an account? <a href="/login/">Sign in</a>.`
+  : `New here? <a href="/signup/">Create a free account</a>. Forgot your password? Email sign-in links are coming; until then contact mem20cp and Jesse will reset it for you.`}</p>
+</section>`;
+      return accountPage(isSignup ? "Create account" : "Sign in", null, body);
+    }
+    if (method === "POST") {
+      if (!originOk(request)) return new Response("forbidden\n", { status: 403 });
+      if (await rateLimited(env, request, path, isSignup ? 10 : 20))
+        return accountPage("Slow down", null,
+          `<section><h2>Slow down a moment</h2><p class="error">Too many attempts. Wait a few minutes and try again.</p></section>`, 429);
+      const form = await request.formData().catch(() => null);
+      const email = normEmail(form && form.get("email"));
+      const password = ((form && form.get("password")) || "").toString();
+      const dest = safeNext(form && form.get("next"));
+      const fail = msg => accountPage(isSignup ? "Create account" : "Sign in", null,
+        `<section><h2>${isSignup ? "Create your free account" : "Sign in"}</h2><p class="error">${escHtml(msg)}</p><p><a class="btn ghost" href="${path}/">Try again</a></p></section>`, 400);
+      if (!validEmail(email)) return fail("Enter a valid email address.");
+      if (isSignup) {
+        if (password.length < 10) return fail("Use a password of at least 10 characters.");
+        if (password !== ((form && form.get("confirm")) || "").toString())
+          return fail("Those passwords did not match.");
+        const existing = await loadAccount(env, email);
+        if (existing)
+          return accountPage("Create account", null,
+            `<section><h2>Check your sign-in</h2><p class="sec-lede">If that email can be registered, your account is ready — try signing in.</p><p><a class="btn" href="/login/">Sign in</a></p></section>`);
+        const salt = b64url(crypto.getRandomValues(new Uint8Array(16)));
+        const fresh = {
+          email, salt, iterations: PBKDF2_ITERATIONS,
+          hash: await passwordHash(password, salt, PBKDF2_ITERATIONS),
+          role: "reader", ent: [], fails: 0, lockUntil: 0,
+          created: new Date().toISOString(),
+        };
+        await saveAccount(env, fresh);
+        await claimUnlockCookie(request, env, fresh);
+        const token = await startSession(env, fresh);
+        return redirect303(dest, sessionCookies(token));
+      }
+      const found = await loadAccount(env, email);
+      const now = Math.floor(Date.now() / 1000);
+      if (found && found.lockUntil > now)
+        return fail("Too many failed sign-ins. Wait a few minutes and try again.");
+      const ok = found && timingSafeEqual(found.hash,
+        await passwordHash(password, found.salt, found.iterations || PBKDF2_ITERATIONS));
+      if (!ok) {
+        if (found) {
+          found.fails = (found.fails || 0) + 1;
+          if (found.fails >= 8) { found.lockUntil = now + 900; found.fails = 0; }
+          await saveAccount(env, found);
+        }
+        return fail("Email or password didn't match.");
+      }
+      found.fails = 0; found.lockUntil = 0;
+      found.lastLogin = new Date().toISOString();
+      await saveAccount(env, found);
+      await claimUnlockCookie(request, env, found);
+      const token = await startSession(env, found);
+      return redirect303(dest, sessionCookies(token));
+    }
+  }
+
+  if (path === "/library" && method === "GET") {
+    if (!acct) return redirect303("/login/?next=/library/");
+    await refreshSubscriptions(env, acct);
+    const cat = await fetchCatalog();
+    if (!cat) return accountPage("My Library", acct,
+      `<section><h2>My Library</h2><p class="error">The catalog is unavailable right now — try again in a minute.</p></section>`, 502);
+    const items = [];
+    for (const p of cat.properties || []) {
+      const links = (p.links || []).filter(l => (l.url || "").startsWith("/"));
+      const premium = links.filter(l => PREMIUM.has(l.url));
+      const free = links.filter(l => !PREMIUM.has(l.url));
+      const owned = premium.some(l => entitlementFor(acct, l.url));
+      if (!owned && !free.length) continue;
+      items.push({ p, premium, free, owned });
+    }
+    const ownedCount = items.filter(i => i.owned).length;
+    const categories = [["all", "Everything"], ["owned", "Owned"],
+      ["comics", "Comics"], ["novels", "Novels"], ["current", "More"]];
+    const category = categories.some(([slug]) => slug === url.searchParams.get("category"))
+      ? url.searchParams.get("category") : "all";
+    const inCategory = i => category === "all" ? true
+      : category === "owned" ? i.owned
+      : i.p.section === category;
+    const filtered = items.filter(inCategory);
+    const pages = Math.max(1, Math.ceil(filtered.length / LIBRARY_PAGE_SIZE));
+    const page = Math.min(pages, Math.max(1,
+      parseInt(url.searchParams.get("page") || "1", 10) || 1));
+    const shown = filtered.slice((page - 1) * LIBRARY_PAGE_SIZE,
+      page * LIBRARY_PAGE_SIZE);
+    const fmt = l => /\.pdf$/i.test(l.url) ? "PDF" : /\.cbz$/i.test(l.url) ? "CBZ"
+      : /\.mp3$/i.test(l.url) ? "AUDIO" : /\.mp4$/i.test(l.url) ? "VIDEO" : "LINK";
+    const cards = shown.map(({ p, premium, free, owned }) => {
+      const links = owned ? [...free, ...premium] : free;
+      const list = links.length ? `<ul class="dl-list">` + links.map(l =>
+        `<li><a href="${escHtml(l.url)}"><span class="fmt">${fmt(l)}</span><span>${escHtml(l.label)}</span></a></li>`
+      ).join("") + `</ul>` : "";
+      const badge = owned ? `<span class="badge">In your library</span>`
+        : `<span class="badge">Free</span>`;
+      const cover = p.cover
+        ? `<img class="cover" src="${escHtml(p.cover)}" alt="${escHtml(p.title)} cover" loading="lazy">` : "";
+      const unlock = !owned && premium.length
+        ? `<p><a class="btn ghost" href="/unlock/?item=${escHtml(p.slug)}">Unlock the rest</a></p>` : "";
+      return `<div class="card">${cover}${badge}<h3>${escHtml(p.title)}</h3>${list}${unlock}</div>`;
+    }).join("");
+    const tabs = categories.map(([slug, label]) => {
+      const n = items.filter(i => slug === "all" ? true
+        : slug === "owned" ? i.owned : i.p.section === slug).length;
+      return `<a href="/library/?category=${slug}"${slug === category ? ' class="active"' : ""}>${label} (${n})</a>`;
+    }).join("");
+    const pager = pages > 1 ? `<div class="pager">` +
+      (page > 1 ? `<a href="/library/?category=${category}&page=${page - 1}">← Previous</a>` : "") +
+      `<span>Page ${page} of ${pages}</span>` +
+      (page < pages ? `<a href="/library/?category=${category}&page=${page + 1}">Next →</a>` : "") +
+      `</div>` : "";
+    const subs = (acct.ent || []).filter(e => e.sub && e.exp &&
+      e.exp > Math.floor(Date.now() / 1000));
+    const subBanner = subs.length ? `<p class="ok">Subscription active — premium access runs to ${escHtml(new Date(Math.max(...subs.map(e => e.exp)) * 1000).toISOString().slice(0, 10))}, and renews with your plan.</p>` : "";
+    const empty = ownedCount === 0
+      ? `<p class="sec-lede">Nothing unlocked yet — Issue 1 of every series below is free. Redeem the barcode from a print copy, or subscribe, and the rest lands here.</p>
+<p><a class="btn" href="/redeem/">Redeem a barcode</a> <a class="btn ghost" href="/store/subscriptions/">Subscribe ${escHtml(fmtPrice(subscriptionPrice(cat)))}</a></p>` : "";
+    return accountPage("My Library", acct, `<section>
+<h2>My Library (${ownedCount} owned)</h2>
+<p class="sec-lede">Every issue you own or have unlocked, plus the free Issue 1s. ${filtered.length} title${filtered.length === 1 ? "" : "s"} in this view.</p>
+${subBanner}${empty}
+<div class="cat-links">${tabs}</div>
+<div class="grid">${cards}</div>
+${pager}
+</section>`);
+  }
+
+  if (path === "/redeem") {
+    if (!acct) return redirect303("/login/?next=/redeem/");
+    const csrf = await csrfToken(env, session.token);
+    if (method === "GET") {
+      const cat = await fetchCatalog();
+      return accountPage("Redeem a barcode", acct, `<section>
+<h2>Redeem your barcode</h2>
+<p class="sec-lede">Type or paste the code from your print copy, Kickstarter reward or store purchase. It unlocks into your account and stays in your library on every device.</p>
+${coverStrip(cat)}
+<form class="account" method="post" action="/redeem">
+<input type="hidden" name="csrf" value="${csrf}">
+<label>Barcode / unlock code <input name="code" required autocomplete="off" placeholder="MCP-XXXX-XXXX-XXXX"></label>
+<p><button class="btn" type="submit">Redeem into my library</button></p>
+</form>
+<p class="note">No code yet? <a href="/store/subscriptions/">Subscribe</a> or <a href="/store/">buy in the store</a>.</p>
+</section>`);
+    }
+    if (method === "POST") {
+      if (!originOk(request)) return new Response("forbidden\n", { status: 403 });
+      const form = await request.formData().catch(() => null);
+      if (!timingSafeEqual(((form && form.get("csrf")) || "").toString(), csrf))
+        return new Response("forbidden\n", { status: 403 });
+      if (await rateLimited(env, request, "/redeem", 20))
+        return accountPage("Redeem a barcode", acct,
+          `<section><h2>Redeem your barcode</h2><p class="error">Too many attempts. Wait a few minutes and try again.</p></section>`, 429);
+      const result = await redeemCode(env, acct, form && form.get("code"));
+      if (!result.ok)
+        return accountPage("Redeem a barcode", acct,
+          `<section><h2>Redeem your barcode</h2><p class="error">${escHtml(result.error)}</p><p><a class="btn ghost" href="/redeem/">Try again</a></p></section>`, 400);
+      const cat = await fetchCatalog();
+      const slug = result.scope.startsWith("series:") || result.scope.startsWith("novel:")
+        ? result.scope.split(":")[1] : null;
+      const prop = slug && cat
+        ? (cat.properties || []).find(p => p.slug === slug) : null;
+      const picture = prop && prop.cover
+        ? `<div class="cover-strip"><img src="${escHtml(prop.cover)}" alt="${escHtml(prop.title)} cover"></div>`
+        : coverStrip(cat, 3);
+      return accountPage("Unlocked", acct, `<section>
+<h2>Unlocked — it's in your library</h2>
+${picture}
+<p class="sec-lede">${prop ? `${escHtml(prop.title)} is` : "Your premium issues are"} now tied to your account, on every device you sign in on.</p>
+<p><a class="btn" href="/library/">Open My Library</a></p>
+</section>`);
+    }
+  }
+
+  if (path === "/account") {
+    if (!acct) return redirect303("/login/?next=/account/");
+    const csrf = await csrfToken(env, session.token);
+    if (method === "POST") {
+      if (!originOk(request)) return new Response("forbidden\n", { status: 403 });
+      const form = await request.formData().catch(() => null);
+      if (!timingSafeEqual(((form && form.get("csrf")) || "").toString(), csrf))
+        return new Response("forbidden\n", { status: 403 });
+      const action = ((form && form.get("action")) || "").toString();
+      if (action === "password") {
+        const current = ((form && form.get("current")) || "").toString();
+        const nextPw = ((form && form.get("next")) || "").toString();
+        const ok = timingSafeEqual(acct.hash,
+          await passwordHash(current, acct.salt, acct.iterations || PBKDF2_ITERATIONS));
+        if (!ok || nextPw.length < 10)
+          return accountPage("Account", acct,
+            `<section><h2>Account</h2><p class="error">${ok ? "Use a password of at least 10 characters." : "Current password didn't match."}</p><p><a class="btn ghost" href="/account/">Back</a></p></section>`, 400);
+        acct.salt = b64url(crypto.getRandomValues(new Uint8Array(16)));
+        acct.iterations = PBKDF2_ITERATIONS;
+        acct.hash = await passwordHash(nextPw, acct.salt, acct.iterations);
+        await saveAccount(env, acct);
+        // Revoke every other session for this account.
+        const me = await sha256hex(acct.email);
+        const listed = await env.UNLOCK_CODES.list({ prefix: "sess:" })
+          .catch(() => ({ keys: [] }));
+        for (const k of listed.keys || []) {
+          if (k.name === "sess:" + await sha256hex(session.token)) continue;
+          const rec = await env.UNLOCK_CODES.get(k.name, "json").catch(() => null);
+          if (rec && rec.e === me) await env.UNLOCK_CODES.delete(k.name);
+        }
+        return redirect303("/account/?changed=1");
+      }
+      if ((action === "grant" || action === "revoke") && acct.role === "owner") {
+        const targetEmail = normEmail(form && form.get("email"));
+        const scope = ((form && form.get("scope")) || "").toString().trim();
+        if (!/^(\*|comics:all|(series|novel):[a-z0-9-]+|\/[a-z0-9\-\/._]+)$/.test(scope))
+          return accountPage("Account", acct,
+            `<section><h2>Owner</h2><p class="error">Bad scope.</p><p><a class="btn ghost" href="/account/">Back</a></p></section>`, 400);
+        const target = await loadAccount(env, targetEmail);
+        if (!target)
+          return accountPage("Account", acct,
+            `<section><h2>Owner</h2><p class="error">No account with that email yet — they sign up first, then you grant.</p><p><a class="btn ghost" href="/account/">Back</a></p></section>`, 404);
+        if (action === "grant") addEntitlement(target, scope, "manual", null, null);
+        else target.ent = (target.ent || []).filter(e => e.scope !== scope);
+        target.audit = [...(target.audit || []),
+          { action, scope, by: "owner", at: new Date().toISOString() }].slice(-50);
+        await saveAccount(env, target);
+        return redirect303("/account/?granted=1");
+      }
+      return new Response("forbidden\n", { status: 403 });
+    }
+    if (method === "GET") {
+      await refreshSubscriptions(env, acct);
+      const cat = await fetchCatalog();
+      const now = Math.floor(Date.now() / 1000);
+      const entRows = (acct.ent || []).map(e =>
+        `<li>${escHtml(e.scope)} — ${escHtml(e.source)}${e.exp ? `, until ${escHtml(new Date(e.exp * 1000).toISOString().slice(0, 10))}` : ", permanent"}${e.exp && e.exp < now ? " (lapsed)" : ""}</li>`).join("");
+      const ownerTools = acct.role === "owner" ? `
+<h3>Owner tools</h3>
+<p class="note">Grant or revoke a scope for a reader who already has an account. Scopes: <code>*</code>, <code>comics:all</code>, <code>series:&lt;slug&gt;</code>, <code>novel:&lt;slug&gt;</code>.</p>
+<form class="account" method="post" action="/account">
+<input type="hidden" name="csrf" value="${csrf}">
+<label>Reader email <input name="email" type="email" required></label>
+<label>Scope <input name="scope" required placeholder="series:the-z-corps"></label>
+<p><button class="btn" type="submit" name="action" value="grant">Grant</button>
+<button class="btn ghost" type="submit" name="action" value="revoke">Revoke</button></p>
+</form>` : "";
+      return accountPage("Account", acct, `<section>
+<h2>Account</h2>
+${url.searchParams.get("changed") ? `<p class="ok">Password changed. Other devices were signed out.</p>` : ""}
+${url.searchParams.get("granted") ? `<p class="ok">Done.</p>` : ""}
+${coverStrip(cat, 3)}
+<p class="sec-lede">${escHtml(acct.email)} · member since ${escHtml((acct.created || "").slice(0, 10))}${acct.role === "owner" ? " · owner" : ""}</p>
+<p><a class="btn" href="/library/">My Library</a> <a class="btn ghost" href="/redeem/">Redeem a barcode</a> <a class="btn ghost" href="/store/subscriptions/">Subscriptions ${escHtml(fmtPrice(subscriptionPrice(cat)))}</a></p>
+<h3>Your access</h3>
+${entRows ? `<ul>${entRows}</ul>` : `<p class="note">No premium access yet — Issue 1 of every series is free in your library.</p>`}
+<p class="note">Manage or cancel a subscription from your Stripe receipt or customer portal link — access runs to the end of the paid period.</p>
+<h3>Change password</h3>
+<form class="account" method="post" action="/account">
+<input type="hidden" name="csrf" value="${csrf}">
+<input type="hidden" name="action" value="password">
+<label>Current password <input name="current" type="password" required autocomplete="current-password"></label>
+<label>New password <input name="next" type="password" required autocomplete="new-password" minlength="10"></label>
+<p><button class="btn" type="submit">Change password</button></p>
+</form>
+${ownerTools}
+</section>`);
+    }
+  }
+
+  if (path === "/unlock" && method === "GET") {
+    const cat = await fetchCatalog();
+    const item = (url.searchParams.get("item") || "").toString();
+    const prop = cat ? (cat.properties || []).find(p => p.slug === item) : null;
+    const price = fmtPrice(subscriptionPrice(cat));
+    const picture = prop && prop.cover
+      ? `<div class="cover-strip"><img src="${escHtml(prop.cover)}" alt="${escHtml(prop.title)} cover"></div>`
+      : coverStrip(cat);
+    const plan = prop && cat.store && cat.store.subscriptions
+      ? (cat.store.subscriptions.plans || []).find(p => p.slug === prop.slug) : null;
+    const subscribe = plan
+      ? `<a class="btn" href="/store/subscriptions/${escHtml(plan.slug)}/">Subscribe to ${escHtml(prop.title)} ${escHtml(price)}</a>`
+      : `<a class="btn" href="/store/subscriptions/">Subscribe ${escHtml(price)}</a>`;
+    return accountPage("Unlock premium issues", acct, `<section>
+<h2>Start free. Own the rest.</h2>
+<p class="sec-lede">${prop ? `${escHtml(prop.title)} premium issues, specials and multi-voice audiobooks unlock` : "Premium issues, specials and multi-voice audiobooks unlock"} with the barcode from your print copy, Kickstarter reward or store purchase — or with a subscription. Issue 1 stays free for everyone.</p>
+${picture}
+<p>${acct
+  ? `<a class="btn" href="/redeem/">Redeem your barcode</a> ${subscribe} <a class="btn ghost" href="/library/">My Library</a>`
+  : `<a class="btn" href="/signup/?next=/redeem/">Create a free account</a> <a class="btn ghost" href="/login/?next=/library/">Sign in</a> ${subscribe}`}</p>
+<form class="account" method="post" action="/unlock">
+<label>Already have a barcode? Unlock on this device now
+<input name="code" required autocomplete="off" placeholder="Scan or type your barcode"></label>
+<p><button class="btn ghost" type="submit">Unlock on this device</button></p>
+</form>
+<p class="note">Unlocking into a free account keeps it in your library on every device. No barcode yet? <a href="/store/">Buy in the store</a> — your reward barcode unlocks your premium issues.</p>
+</section>`);
+  }
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const reqUrl = new URL(request.url);
+    const accountPath = reqUrl.pathname.replace(/\/$/, "") || "/";
+    if (["/login", "/signup", "/library", "/redeem", "/account", "/logout"]
+        .includes(accountPath)
+        || (accountPath === "/unlock" && request.method === "GET")) {
+      const handled = await handleAccountRoute(request, env, reqUrl);
+      if (handled) return handled;
+    }
     if (reqUrl.pathname === "/unlock" && request.method === "POST") {
       const form = await request.formData().catch(() => null);
       const code = ((form && form.get("code")) || "").toString().trim().toUpperCase();
@@ -141,8 +791,13 @@ export default {
         if (rec && rec.scope && !rec.revoked) scope = rec.scope;
       }
       if (scope) {
+        const session = await currentSession(request, env);
+        if (session) {
+          const result = await redeemCode(env, session.acct, code);
+          if (result.ok) return redirect303("/library/");
+        }
         return new Response(null, { status: 303, headers: {
-          location: "/comics/", "set-cookie": await scopeCookie(env, scope) }});
+          location: "/library/", "set-cookie": await scopeCookie(env, scope) }});
       }
       return new Response("That barcode did not unlock. Check the code and try again, or buy in the store: /store/\n",
         { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
@@ -198,8 +853,17 @@ export default {
       if (!data || !data.scope || !data.subscription || !data.expires)
         return new Response("That subscription is not active. Manage it from your Stripe receipt, or subscribe at /store/subscriptions/\n",
           { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+      const session = await currentSession(request, env);
+      if (session) {
+        addEntitlement(session.acct, data.scope, "subscription",
+          data.expires, data.subscription);
+        await saveAccount(env, session.acct);
+        return redirect303("/library/",
+          [await scopeCookie(env, data.scope, data.subscription, data.expires)]);
+      }
+      // Signed out: unlock cookie now, claim into the account on sign-up.
       return new Response(null, { status: 303, headers: {
-        location: "/comics/",
+        location: "/signup/?next=/library/",
         "set-cookie": await scopeCookie(env, data.scope, data.subscription, data.expires) }});
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -211,9 +875,19 @@ export default {
     const url = new URL(request.url);
     const rel = resolvePath(url.pathname);
     if (!rel) return notFound();
-    const unlock = PREMIUM.has(url.pathname) ? await unlockScope(request, env) : null;
+    let unlock = PREMIUM.has(url.pathname) ? await unlockScope(request, env) : null;
     if (PREMIUM.has(url.pathname) && !scopeAllows(unlock, url.pathname)) {
-      return new Response(null, { status: 303, headers: { location: "/unlock/" } });
+      const session = await currentSession(request, env);
+      if (session) {
+        await refreshSubscriptions(env, session.acct);
+        const ent = entitlementFor(session.acct, url.pathname);
+        if (ent) unlock = { scope: ent.scope, sub: ent.sub || null, exp: ent.exp || null };
+      }
+    }
+    if (PREMIUM.has(url.pathname) && !scopeAllows(unlock, url.pathname)) {
+      const item = url.pathname.split("/")[1] || "";
+      return new Response(null, { status: 303, headers: {
+        location: `/unlock/?item=${encodeURIComponent(item)}&next=${encodeURIComponent(url.pathname)}` } });
     }
     if (url.pathname === "/catalog.json") {
       // Public catalog never carries direct premium links (Jesse Dec 20):

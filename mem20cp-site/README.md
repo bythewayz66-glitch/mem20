@@ -126,3 +126,32 @@ subscription is still active on every premium file serve, so renewals
 keep access and cancellations stop at the end of the paid period.
 Bookmarking the return URL re-unlocks on a new device. Issue 1 stays
 free for everyone.
+
+### Accounts + My Library (Jesse Dec 23, 2026)
+
+Real accounts on the worker, no new service: email + PBKDF2-hashed
+password in the existing `mem20cp-unlock-codes` KV (prefixed `acct:` /
+`sess:` keys; barcode-code records untouched). Separate short pages —
+`/login/`, `/signup/`, `/library/`, `/redeem/`, `/account/`, `/unlock/` —
+rendered by `worker.js` with the identical thin navbar (hamburger left,
+sign-in top right; signed-in shows My Library · Account · Sign out),
+cover pictures, and dynamic counts (library totals/pagination computed
+from `catalog.json` + the account's entitlements, 12 per page, category
+tabs). Magic-link sign-in is gated on SMTP Jesse must provide/approve
+(same blocker as Reward Forge reset mail), so v1 is password-first and
+password reset is owner-assisted.
+
+Entitlements tie to the account: redeeming a per-copy barcode/code at
+`/redeem/` makes it single-account; returning from a Stripe subscription
+checkout while signed in stores scope + subscription id + period end on
+the account (signed-out returns set the unlock cookie and claim into the
+account on sign-up, same for legacy barcode unlocks — nobody loses an
+unlock). Premium files still 303 to `/unlock/?item=<slug>` without an
+entitlement, Issue 1 stays free, and the premium origin re-verifies live
+subscription status on every serve (`/__verify-subscription-id` refreshes
+account period ends on renewal). Owner access: redeeming the owner code
+into an account gives it the owner role (grant/revoke scopes on
+`/account/`); no shared master password beyond the existing owner code.
+Tests: `node --test mem20cp-site/test_worker.mjs` (mocked KV/catalog/
+origin, dummy secrets). Worker redeploy preserves bindings via
+`inherit` metadata for the KV namespace and both secrets.

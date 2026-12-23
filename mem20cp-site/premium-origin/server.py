@@ -125,6 +125,17 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/__verify-subscription":
             return self._verify_subscription(parsed.query)
+        if parsed.path == "/__verify-subscription-id":
+            # Worker-only: account entitlement renewal check by
+            # subscription id (the account already proved ownership via
+            # the checkout-session return). Live Stripe status decides.
+            sub_id = (parse_qs(parsed.query).get("subscription") or [""])[0]
+            state = subscription_state(sub_id)
+            if not state or not state[1]:
+                return self._json(403, {"error": "subscription not active"})
+            return self._json(200, {"scope": state[0],
+                                    "subscription": sub_id,
+                                    "expires": state[1]})
         rel = unquote(parsed.path).lstrip("/")
         sub_id = self.headers.get("x-mcp-subscription", "")
         if sub_id:

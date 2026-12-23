@@ -138,6 +138,15 @@ details.watch-group{border:1px solid var(--line);border-radius:16px;background:l
 details.watch-group>summary{font-size:20px;padding:18px 22px}
 details.watch-group .watch{padding:0 16px 16px}
 @media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
+nav{padding:8px 0;gap:16px}
+.account-links{display:flex;gap:14px;align-items:center;font-size:15px;font-weight:700}
+.account-links a{color:var(--teal)}
+.signout{margin:0}.signout button{background:none;border:0;color:var(--muted);font:inherit;font-weight:700;cursor:pointer;padding:0}
+.nav-toggle{position:absolute;opacity:0;pointer-events:none}
+.hamburger{display:none;cursor:pointer;font-size:24px;line-height:1;color:var(--white);padding:4px 6px}
+.cover-strip{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.cover-strip img{width:110px;aspect-ratio:1/1;object-fit:contain;background:#0a1418;border-radius:10px}
+@media(max-width:860px){.hamburger{display:block}nav .links{display:none;width:100%;flex-direction:column;gap:10px;padding:8px 0;margin-left:0}.nav-toggle:checked~.links{display:flex}.account-links{margin-left:auto}}
 @media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
 """
 
@@ -226,7 +235,9 @@ PREMIUM_NOTE = ("Start free. Own the rest. Issue 1 of every series and the first
                 "full novels unlock with the product barcode from your print "
                 "copy, Kickstarter reward or store purchase — or subscribe to "
                 "the series in the store for monthly or yearly access to every "
-                "premium issue and multi-voice audiobook while active.")
+                "premium issue and multi-voice audiobook while active. "
+                "Redeem into a free account and it stays in your library "
+                "on every device.")
 
 def is_premium(link):
     """All issues past #1, specials and full novels/audiobooks are premium.
@@ -257,7 +268,8 @@ def links_html(links, heading="Downloads", open_outer=False):
     if premium:
         locked = (f'<div class="dl-group"><p style="padding:10px 14px;margin:0">'
                   f'<b>Premium — {len(premium)} owner downloads.</b> {PREMIUM_NOTE} '
-                  f'<a href="/unlock/">Unlock with your product barcode</a> · '
+                  f'<a href="/redeem/">Redeem your barcode</a> · '
+                  f'<a href="/library/">My Library</a> · '
                   f'<a href="/store/subscriptions/">Subscribe to this series</a> · '
                   f'<a href="/store/">Buy in the store</a></p></div>')
     if not links:
@@ -355,17 +367,22 @@ def nav_html(active=None):
         f'<a href="{href}" class="store-link">{label}</a>'
         if href == "/store/" else f'<a href="{href}">{label}</a>'
         for href, label in NAV)
-    return (f'<header><div class="wrap"><nav>'
-            f'<a class="logo" href="/"><b>mem20</b> Creative Productions</a>'
+    return ('<header><div class="wrap"><nav>'
+            '<input type="checkbox" id="nav-toggle" class="nav-toggle">'
+            '<label for="nav-toggle" class="hamburger" aria-label="Menu">&#9776;</label>'
+            '<a class="logo" href="/"><b>mem20</b> Creative Productions</a>'
             f'<div class="links">{links}'
-            f'<a href="https://mem20.com">mem20.com</a></div>'
-            f'</nav></div></header>')
+            '<a href="https://mem20.com">mem20.com</a></div>'
+            '<div class="account-links" id="account-links">'
+            '<a href="/login/">Sign in</a></div>'
+            '</nav></div></header>')
 
 
 def footer_html(cat):
     return (f'<footer><div class="wrap">'
             f'<span><b style="color:var(--white)">mem20 Creative Productions</b> '
-            f'— the creative division of mem20. Catalog updated {esc(cat["meta"]["updated"])}; '
+            f'— mem20CP by Jesse and Playto, @mem20cp everywhere. '
+            f'Catalog updated {esc(cat["meta"]["updated"])}; '
             f'counts computed from <a href="/catalog.json">catalog.json</a>.</span>'
             f'<span class="sp"><a href="https://mem20.com">mem20.com</a> · '
             f'<a href="https://kilnz.mem20.com">kilnz.mem20.com</a><br>{social_html()}</span>'
@@ -391,6 +408,10 @@ def shell(cat, title, active, body, description="", noindex=False):
 </div>
 {footer_html(cat)}
 <script>
+if (document.cookie.split(';').some(function(c){{return c.trim().indexOf('cp_signed=1')===0;}})) {{
+  var acct = document.getElementById('account-links');
+  if (acct) acct.innerHTML = '<a href="/library/">My Library</a><a href="/account/">Account</a><form method="post" action="/logout" class="signout"><button type="submit">Sign out</button></form>';
+}}
 document.querySelectorAll('.search').forEach(function(box){{
   box.addEventListener('input', function(){{
     var q = box.value.toLowerCase();
@@ -1350,7 +1371,7 @@ def render_sitemap(cat):
         + [f'/store/{p["category"]}/{p["comic"]}/{p["slug"]}/'
            for p in cat["store"]["products"]] \
         + [f'/store/subscriptions/{x["slug"]}/' for x in subscription_plans(cat)] \
-        + ["/unlock/"] \
+        + ["/unlock/", "/login/", "/signup/", "/library/", "/redeem/"] \
         + [f'/properties/{p["slug"]}/' for p in cat["properties"]] \
         + [f'/teams/{t["slug"]}/' for t in cat["teams"]]
     entries = "\n".join(
@@ -1392,6 +1413,11 @@ def outputs(cat):
                     render_subscription_plan(cat, plan)
         else:
             out[f'store/{category["slug"]}/index.html'] = render_store_category(cat, category)
+    unlock_covers = "".join(
+        f'<a href="/properties/{x["slug"]}/"><img src="{esc(x["cover"])}" '
+        f'alt="{esc(x["title"])} cover" loading="lazy"></a>'
+        for x in [y for y in cat["properties"]
+                  if y.get("cover") and y["status"] != "planned"][:6])
     out["unlock/index.html"] = shell(
         cat, "Unlock premium issues", "/comics/",
         f"""
@@ -1399,13 +1425,19 @@ def outputs(cat):
   <section>
     <h2>Start free. Own the rest.</h2>
     <p class="sec-lede">{PREMIUM_NOTE}</p>
+    <div class="cover-strip">{unlock_covers}</div>
+    <p><a class="btn" href="/signup/?next=/redeem/">Create a free account</a>
+    <a class="btn ghost" href="/login/?next=/library/">Sign in</a>
+    <a class="btn ghost" href="/store/subscriptions/">Subscribe</a></p>
     <form method="post" action="/unlock">
-      <label>Product barcode <input name="code" required autocomplete="off"
+      <label>Already have a barcode? Unlock on this device now
+      <input name="code" required autocomplete="off"
         placeholder="Scan or type your barcode" style="padding:12px;border-radius:10px;width:min(420px,90%)"></label>
-      <p><button class="btn" type="submit">Unlock</button></p>
+      <p><button class="btn ghost" type="submit">Unlock on this device</button></p>
     </form>
-    <p class="note">No barcode yet? <a href="/store/subscriptions/">Subscribe to a series</a>,
-    <a href="/store/">buy in the store</a> or back the
+    <p class="note">Unlocking into a free account keeps it in
+    <a href="/library/">your library</a> on every device. No barcode yet?
+    <a href="/store/">Buy in the store</a> or back the
     <a href="https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles">Kickstarter</a> —
     your reward barcode unlocks your premium issues.</p>
   </section>""",
@@ -1668,6 +1700,18 @@ def validate(cat):
             problems.append(f"navbar differs from site navbar in {rel}")
         if "a.store-link{background:var(--amber)" not in content:
             problems.append(f"amber Store pill CSS missing in {rel}")
+        if 'href="/login/">Sign in' not in content:
+            problems.append(f"sign-in top right missing in {rel}")
+        if 'class="hamburger"' not in content:
+            problems.append(f"hamburger missing in {rel}")
+    worker_js = os.path.join(HERE, "worker.js")
+    if os.path.isfile(worker_js):
+        worker_src = open(worker_js, encoding="utf-8").read()
+        for route in ("/login", "/signup", "/library", "/redeem", "/account"):
+            if route not in worker_src:
+                problems.append(f"worker account route missing: {route}")
+        if "My Library" not in worker_src:
+            problems.append("worker library page missing")
     return problems
 
 

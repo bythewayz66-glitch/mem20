@@ -27,3 +27,8 @@ jobs:
           python-version: "3.x"
       - name: Rendered pages match catalog and every local link exists
         run: python3 mem20cp-site/build.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Worker account/library tests
+        run: node --test mem20cp-site/test_worker.mjs

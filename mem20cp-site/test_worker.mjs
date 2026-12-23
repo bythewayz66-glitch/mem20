@@ -186,6 +186,14 @@ test("master code grants all, multi-account, revocation strips grants", async ()
       const denied = await worker.fetch(
         req("/dreamz/issue-02.pdf", { headers: { cookie } }), env);
       assert.equal(denied.status, 303, "revoked master grant stripped");
+      const unlockCookie = (ok.headers.getSetCookie
+        ? ok.headers.getSetCookie().join("; ")
+        : ok.headers.get("set-cookie") || "").match(/mcp_unlock=([A-Za-z0-9_\-.]+)/);
+      if (unlockCookie) {
+        const viaCookie = await worker.fetch(req("/dreamz/issue-02.pdf",
+          { headers: { cookie: `mcp_unlock=${unlockCookie[1]}` } }), env);
+        assert.equal(viaCookie.status, 303, "revoked master cookie killed");
+      }
       const page2 = await worker.fetch(req("/redeem/", { headers: { cookie } }), env);
       const csrf2 = (await page2.text()).match(/name="csrf" value="([0-9a-f]+)"/)[1];
       const again = await worker.fetch(formReq("/redeem",

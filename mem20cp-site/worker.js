@@ -77,6 +77,13 @@ async function unlockScope(request, env) {
   if (m[1].slice(dot + 1) !== await hmacHex(env.UNLOCK_SECRET, "premium:" + payload)) return null;
   const [scope, sub, exp] = payload.split("|");
   if (exp && Number(exp) * 1000 < Date.now()) return null;
+  // Master-code cookies carry the master record id; revoking/rotating
+  // the code kills the cookie too, not just the account grant.
+  if (scope.startsWith("*master:") && env.UNLOCK_CODES) {
+    const rec = await env.UNLOCK_CODES.get(scope.slice(8),
+      { type: "json", cacheTtl: 30 }).catch(() => null);
+    if (!rec || rec.revoked) return null;
+  }
   return { scope, sub: sub || null, exp: exp ? Number(exp) : null };
 }
 function scopeAllows(unlock, pathname) {
@@ -85,7 +92,7 @@ function scopeAllows(unlock, pathname) {
     return unlock.scope.split(",").some(scope =>
       scopeAllows({ scope }, pathname));
   const scope = unlock.scope;
-  if (scope === "*") return true;
+  if (scope === "*" || scope.startsWith("*master:")) return true;
   if (scope === "comics:all")
     return COMIC_SLUGS.some(slug => pathname.startsWith("/" + slug + "/"));
   if (scope.startsWith("series:") || scope.startsWith("novel:"))
@@ -287,8 +294,15 @@ function safeNext(next) {
 async function claimUnlockCookie(request, env, acct) {
   const unlock = await unlockScope(request, env);
   if (!unlock || !unlock.scope) return false;
-  addEntitlement(acct, unlock.scope, unlock.sub ? "subscription" : "code",
+  const master = unlock.scope.startsWith("*master:")
+    ? unlock.scope.slice(8) : null;
+  addEntitlement(acct, master ? "*" : unlock.scope,
+    master ? "master" : unlock.sub ? "subscription" : "code",
     unlock.exp || null, unlock.sub || null);
+  if (master) {
+    const ent = acct.ent.find(e => e.scope === "*");
+    if (ent) ent.master = master;
+  }
   await saveAccount(env, acct);
   return true;
 }
@@ -302,7 +316,10 @@ async function claimUnlockCookie(request, env, acct) {
 async function cookieFromAccount(env, acct) {
   const now = Math.floor(Date.now() / 1000);
   const ents = (acct.ent || []).filter(e => !e.exp || e.exp > now);
-  if (acct.role === "owner") return scopeCookie(env, "*");
+  if (acct.role === "owner") {
+    const master = ents.find(e => e.scope === "*" && e.master);
+    return scopeCookie(env, master ? "*master:" + master.master : "*");
+  }
   if (!ents.length) return null;
   if (ents.length === 1 && ents[0].sub)
     return scopeCookie(env, ents[0].scope, ents[0].sub, ents[0].exp);
@@ -853,7 +870,8 @@ export default {
       if (code && env.UNLOCK_SECRET && hashes.has(await sha256hex(code))) scope = "*";
       else if (code && env.UNLOCK_CODES) {
         const rec = await env.UNLOCK_CODES.get(await sha256hex(code), { type: "json", cacheTtl: 30 }).catch(() => null);
-        if (rec && rec.scope && !rec.revoked) scope = rec.scope;
+        if (rec && rec.scope && !rec.revoked)
+          scope = rec.master ? "*master:" + await sha256hex(code) : rec.scope;
       }
       if (scope) {
         const session = await currentSession(request, env);

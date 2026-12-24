@@ -3,7 +3,7 @@
     "site": "creative.mem20.com",
     "title": "mem20 Creative Productions",
     "tagline": "One universe. Every outlet.",
-    "lede": "Novels, comics, cartoons, sitcoms, movies, and chronicles — all growing out of the Z Corps universe, all carrying the same thesis as the memory engine behind them: stories that remember where they came from.",
+    "lede": "Novels, comics, cartoons, sitcoms, movies, and chronicles — led by Dreamz, O-pen-code and Gabe's Night Out, all carrying the same thesis as the memory engine behind them: stories that remember where they came from.",
     "method": "mem20CP is Jesse and Playto making stories together — Playto writes a good portion, Jesse reads it and makes the tweaks that bring it to more humans.",
     "proof": "Family and friends read the comics cover to cover in one sitting, watched full episodes, and asked for more.",
     "ladder": "Every property knows its adaptation target from day one: novel to film, comic to cartoon or sitcom.",
@@ -24,7 +24,8 @@
         "o-pen-code",
         "gabes-night-out"
       ],
-      "kickstarter_deadline": "January 19, 2027"
+      "kickstarter_deadline": "January 19, 2027",
+      "published": true
     }
   },
   "properties": [
@@ -188,7 +189,7 @@
           "url": "/o-pen-code/issue-01.cbz"
         },
         {
-          "label": "Audiobook (Aria)",
+          "label": "Audiobook (multi-voice)",
           "url": "/o-pen-code/issue-01-audiobook.mp3"
         },
         {
@@ -316,7 +317,7 @@
       "kind": "comic",
       "section": "comics",
       "status": "published",
-      "badge": "Flagship comic · Reboot Issues 1–3 published · 27 original issues",
+      "badge": "Comic · Reboot Issues 1–3 published · 27 original issues",
       "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Reboot Issues 1–3 rebuilt to the locked bible, 34 story pages each — and in Issue One the team says plainly why each of them became a superhero.",
       "body": [
         "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
@@ -2227,6 +2228,30 @@
       }
     ],
     "products": [
+      {
+        "name": "AiWarz — Gabe's Night Out: Zombie Makeover Special",
+        "slug": "gabe-zombie-makeover-special",
+        "category": "aiwarz",
+        "comic": "gabe-night-out",
+        "comic_title": "Gabe Night Out",
+        "kind": "AiWarz special set",
+        "price": null,
+        "blurb": "Christmas at the WaterShack, and Gabe got the zombie makeover. Jammee keeps the sketchpad, June barricades the counter, Playto guards the kept chair, and zombie La Jara shuffles past the frosty windows. A Gabe's Night Out special for AiWarz — cards plus the real dice: 2 Ink d6, 1 Sigil d20, 1 Horde d8. Made for Gabe's birthday week (Dec 29) and Christmas at the shack. The zombie makeover lives in AiWarz only — Gabe's Night Out itself stays zombie-free.",
+        "limited_special": true,
+        "coming_soon": true,
+        "variants": [
+          {
+            "label": "Zombie Makeover Special Set",
+            "design": "Special box with hero and WaterShack safehouse cards, plus 2 Ink d6, 1 Sigil d20 and 1 Horde d8. Final contents locked before it opens.",
+            "price": null,
+            "material": "Cards and dice",
+            "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp"
+          }
+        ],
+        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp"
+      },
       {
         "name": "THE Z CORPS Episode 1 — Actual Key Frames Special Set",
         "slug": "the-z-corps-episode-01-keyframe-special-set",
@@ -18367,6 +18392,48 @@
       }
     ],
     "figurines": [
+      {
+        "name": "Dreamz — Christmas Figurine",
+        "slug": "dreamz-christmas-figurine",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-christmas-figurine.webp",
+        "blurb": "Dreamz — Christmas Figurine (6.5in). She kept a place for you by the Remainder door — now with a wreath on it. Hand-painted resin, Santa hat, holly, and the gold star she carries through the dream. Part of the Christmas Top 3 run: Dreamz, O-pen-code, Gabe's Night Out.",
+        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "coming_soon": true,
+        "featured_rank": 1
+      },
+      {
+        "name": "O-pen-code — Christmas Figurine",
+        "slug": "o-pen-code-christmas-figurine",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-christmas-figurine.webp",
+        "blurb": "O-pen-code — Christmas Figurine (6.5in). BigPickle wrapped in lights, Spacebunny holding the star, Iceman breathing frost over his mug. One snowy base, three of them, zero commits merged. Part of the Christmas Top 3 run.",
+        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "coming_soon": true,
+        "featured_rank": 2
+      },
+      {
+        "name": "Gabe's Night Out — Christmas Figurine",
+        "slug": "gabes-night-out-christmas-figurine",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-christmas-figurine.webp",
+        "blurb": "Gabe's Night Out — Christmas Figurine (6.5in). Gabe, lights tangled, mug steaming — and Playto in the boot, because he chooses the feet. The kept chair is right there. Part of the Christmas Top 3 run.",
+        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "coming_soon": true,
+        "featured_rank": 3
+      },
       {
         "name": "Playto",
         "slug": "playto",

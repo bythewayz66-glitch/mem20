@@ -526,7 +526,8 @@ def ks_banner(meta):
 def render_christmas(cat):
     """Christmas slate (Jesse Dec 24, 2026): short page, pictures, featured
     top three from catalog meta, free Issue 1 links, dynamic counts only.
-    Staged noindex until Jesse approves the announcement posts."""
+    Published Dec 24, 2026 on Jesse's approval (meta.christmas_slate
+    .published flips noindex, homepage banner and sitemap together)."""
     slate = cat["meta"]["christmas_slate"]
     by_slug = {p["slug"]: p for p in cat["properties"]}
     top3 = [by_slug[s] for s in slate["top3"]]
@@ -561,6 +562,33 @@ def render_christmas(cat):
     jingle_links = " · ".join(
         f'<a href="{esc(w["url"])}">{esc(w["title"])}</a>' for w in jingles)
     ks = cat["meta"]["kickstarter"]
+    specials = [f for f in cat["store"].get("figurines", [])
+                if f.get("coming_soon")]
+    specials.sort(key=lambda f: f.get("featured_rank", 99))
+    special_cards = chr(10).join(
+        f'    <div class="card"><img class="cover" src="{esc(f["image"])}" '
+        f'alt="{esc(f["name"])} figurine" loading="lazy">'
+        f'<span class="badge">Christmas Top 3 · Coming soon</span>'
+        f'<h3><a href="/store/figurines/{f["comic"]}/{f["slug"]}/">'
+        f'{esc(f["name"])}</a></h3><p>{esc(f["blurb"])}</p>'
+        f'<p class="note">No price yet — Jesse sets it. US shipping only, '
+        f'prices in USD when it opens.</p></div>' for f in specials)
+    aiwarz_specials = [p for p in cat["store"]["products"]
+                       if p.get("coming_soon")]
+    special_cards += chr(10).join(
+        f'    <div class="card"><img class="cover" src="{esc(p["image"])}" '
+        f'alt="{esc(p["name"])} product photo" loading="lazy">'
+        f'<span class="badge">AiWarz special · Coming soon</span>'
+        f'<h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">'
+        f'{esc(p["name"])}</a></h3><p>{esc(p["blurb"])}</p>'
+        f'<p class="note">No price yet — Jesse sets it. US shipping only, '
+        f'prices in USD when it opens.</p></div>' for p in aiwarz_specials)
+    specials_html = (f'    <h2>Christmas collectibles — coming soon</h2>'
+                     f'<p class="sec-lede">The Christmas Top 3 figurines and '
+                     f'the Gabe zombie AiWarz special, listed now with no '
+                     f'price until Jesse sets one.</p>'
+                     f'<div class="grid">{special_cards}</div>'
+                     if special_cards else "")
     body = f"""
   <section>
     <div class="eyebrow">mem20CP · Christmas {esc(slate["date"][:4])}</div>
@@ -579,6 +607,7 @@ def render_christmas(cat):
     every other published series on the <a href="/comics/">comics page</a>,
     AiWarz and collectibles in the <a href="/store/">store</a>, and the
     Christmas jingles: {jingle_links}.</p></div>
+{specials_html}
 {ks_banner(cat["meta"])}
     <div class="card"><h3>Gifting, plain and honest</h3>
     <p>Digital is instant: free Issue Ones download right now, anywhere.
@@ -592,7 +621,7 @@ def render_christmas(cat):
     return shell(cat, slate["title"], "/christmas/", body,
                  "mem20CP Christmas slate: Dreamz, O-pen-code and Gabe's Night "
                  "Out featured, Issue One free, plus the Kickstarter.",
-                 noindex=True)
+                 noindex=not slate.get("published"))
 
 
 def render_index(cat):
@@ -602,6 +631,22 @@ def render_index(cat):
     featured = winners + [p for p in cat["properties"]
                           if p.get("cover") and p not in winners][:max(0, 6 - len(winners))]
     banner = chr(10).join(featured_banner(p) for p in winners)
+    slate = meta.get("christmas_slate", {})
+    christmas_banner = ""
+    if slate.get("published"):
+        christmas_banner = (
+            '    <div class="featured-banner">'
+            '<img class="cover" src="/christmas/slate-card.jpg" '
+            'alt="The Christmas Slate: Dreamz, O-pen-code and Gabe\'s Night '
+            'Out covers in a festive frame"><div>'
+            '<span class="badge featured">Christmas · Featured top three</span>'
+            f'<h3><a href="/christmas/">{esc(slate["title"])}</a></h3>'
+            f'<p>{esc(slate["lede"])}</p>'
+            '<p class="note">Issue One free and instant, anywhere. Physical '
+            'collectibles ship US-only in USD, made to order, arriving after '
+            'Christmas.</p>'
+            '<p><a class="btn" href="/christmas/">Open the Christmas Slate '
+            '→</a></p></div></div>')
     body = f"""
   <div class="hero">
     <div class="eyebrow">mem20CP · The Creative Division</div>
@@ -617,6 +662,7 @@ def render_index(cat):
       <div><b>{c["novels_complete"]}</b> novels complete · <b>{c["novels_planned"]}</b> planned</div>
       <div><b>{c["watch_listen"]}</b> watch / listen items</div>
     </div>
+{christmas_banner}
 {ks_banner(meta)}
     <div class="explore">
       <a class="card" href="/comics/"><b>{c["comics"]}</b>Comic series</a>
@@ -1418,7 +1464,9 @@ def product_card(p):
         f'      <div class="card" data-search="{esc((p["name"]+" "+p["kind"]).lower())}">'
         + (f'<img class="cover" src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" loading="lazy">' if p.get("image") else '')
         + f'<span class="badge">{esc(p["kind"])}</span><h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">{esc(p["name"])}</a></h3>'
-        f'<p>{esc(product_description(p))}</p><div class="price">${p["price"]:.2f}</div>'
+        f'<p>{esc(product_description(p))}</p><div class="price">'
+        + (f'${p["price"]:.2f}' if p.get("price") is not None
+           else 'Coming soon — no price yet') + '</div>'
         f'<p class="avail">{esc(availability_txt(p["availability"]))}</p>'
         + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
            if p.get("buy_url") else '')
@@ -1466,16 +1514,20 @@ def product_description(p):
     """Item description computed fresh from catalog fields — unique per
     product even where catalog flavor repeats (Jesse Dec 21, 2026)."""
     labels = ", ".join(v["label"] for v in p.get("variants", []))
+    price_txt = (f'From ${p["price"]:.2f}.' if p.get("price") is not None
+                 else 'Coming soon — no price yet.')
     return (f'{p["name"]} — {p["kind"]} from {p["comic_title"]}. '
             f'{p["blurb"]} Designs: {labels}. '
-            f'From ${p["price"]:.2f}. {p["availability"]}.')
+            f'{price_txt} {p["availability"]}.')
 
 
 def variant_description(p, v):
     """Variant description computed fresh — unique per design."""
     mat = f' {v["material"]}.' if v.get("material") else ''
+    price_txt = (f'${v["price"]:.2f}' if v.get("price") is not None
+                 else 'Coming soon — no price yet')
     return (f'{p["name"]} in {v["label"]}: {v["design"]}{mat} '
-            f'${v["price"]:.2f} for the {p["comic_title"]} {p["kind"]}.')
+            f'{price_txt} for the {p["comic_title"]} {p["kind"]}.')
 
 
 def category_description(cat, category):
@@ -1515,7 +1567,7 @@ def category_description(cat, category):
                 f'18-inch flagship, Sydney and JNet at 60% scale, or all three '
                 f'as a bundle. Prices ${min(prices):.2f}–${max(prices):.2f}.')
     prods = store_products(cat, slug)
-    prices = [v["price"] for p in prods for v in p.get("variants", []) if v["price"] > 0]
+    prices = [v["price"] for p in prods for v in p.get("variants", []) if (v.get("price") or 0) > 0]
     comic_names = ", ".join(t for _, t in store_comics(cat, slug))
     price_txt = (f' Prices ${min(prices):.2f}–${max(prices):.2f}.' if prices else '')
     return f'{category["blurb"]} From {comic_names}.{price_txt}'
@@ -1703,10 +1755,12 @@ def render_store_product(cat, category, p):
         + f'<h3>{esc(v["label"])}</h3>'
         f'<p>{esc(variant_description(p, v))}</p>'
         + (f'<p>{esc(v["material"])}</p>' if v.get("material") else '')
-        + f'<div class="price">${v["price"]:.2f}</div>'
+        + f'<div class="price">'
+        + (f'${v["price"]:.2f}' if v.get("price") is not None
+           else 'Coming soon — no price yet') + '</div>'
         + (f'<a class="btn" href="{esc(v["buy_url"])}" target="_blank" rel="noopener">'
            f'Buy this design — ${v["price"]:.2f} \u2197</a>' if v.get("buy_url") else
-           '<a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Download free digital edition</a>' if v["price"] == 0 else '')
+           '<a class="btn" href="/store/coloring-books/coloring-sampler-free.pdf">Download free digital edition</a>' if v.get("price") == 0 else '')
         + '</div>'
         for v in p.get("variants", []))
     buy = (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">'
@@ -1721,10 +1775,10 @@ def render_store_product(cat, category, p):
     <h2>{esc(p["name"])}</h2>
     <p class="sec-lede">{esc(p["blurb"])}</p>
     {f'<p><img src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" style="width:100%;max-width:640px;border-radius:16px"></p>' if p.get("image") else ''}
-    <div class="price">from ${p["price"]:.2f}</div>
+    <div class="price">{f'from ${p["price"]:.2f}' if p.get("price") is not None else 'Coming soon — no price yet'}</div>
     <p class="avail">{esc(availability_txt(p["availability"]))}</p>
     <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Also on Kickstarter ↗</a></p>
-    <h3>Choose your design</h3>
+    <h3>{'Coming soon' if p.get('coming_soon') else 'Choose your design'}</h3>
     <div class="grid">
 {variants}
     </div>
@@ -1737,7 +1791,9 @@ def render_store_product(cat, category, p):
 
 def fig_card(f):
     price = f.get("set_price", 13.99)
-    label = f'${price:.2f} for all {f["set_size"]}' if "set_price" in f else f'from ${price:.2f}'
+    label = ('Coming soon — no price yet' if f.get("coming_soon") else
+             f'${price:.2f} for all {f["set_size"]}' if "set_price" in f
+             else f'from ${price:.2f}')
     return (f'      <a class="card" data-search="{esc((f["name"]+" "+f["comic_title"]).lower())}" '
             f'href="/store/figurines/{f["comic"]}/{f["slug"]}/">'
             f'<img src="{esc(f["image"])}" alt="{esc(f["name"])} figurine" loading="lazy">'
@@ -1755,6 +1811,15 @@ def render_figurines_index(cat):
         + f'<h3>{esc(g["title"])}</h3>'
         f'<p>{esc(g["blurb"])}</p></a>'
         for g in st.get("figurine_comics", []))
+    coming = sorted((f for f in figs if f.get("coming_soon")),
+                    key=lambda f: f.get("featured_rank", 99))
+    coming_html = ""
+    if coming:
+        coming_html = ('    <h3>Christmas Top 3 — coming soon</h3>'
+                       '<p class="sec-lede">Listed now, no price until '
+                       'Jesse sets one. US shipping only, prices in USD '
+                       'when they open.</p><div class="fig-grid">'
+                       + chr(10).join(fig_card(f) for f in coming) + '</div>')
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
   <section>
@@ -1763,6 +1828,7 @@ def render_figurines_index(cat):
     <div class="explore">
 {tiles}
     </div>
+{coming_html}
     <div class="card">
       <span class="badge">Featured · Jesse's Personal Collection</span>
       <a href="/store/jesses-personal-collection/slot-23-the-white/slot-23-ball-bundle/"><img src="/store/img/jesses-personal-collection/slot23-ball-bundle-tri.webp" alt="All three Slot 23 Balls on a table top" style="width:100%;border-radius:16px"></a>
@@ -1796,6 +1862,29 @@ def render_figurine_comic(cat, group):
 
 
 def render_figurine(cat, f):
+    if f.get("coming_soon"):
+        body = f"""
+{crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
+        (f'/store/figurines/{f["comic"]}/', f["comic_title"]),
+        (f'/store/figurines/{f["comic"]}/{f["slug"]}/', f["name"]))}
+  <section>
+    <div class="fig-hero">
+      <img src="{esc(f["image"])}" alt="{esc(f["name"])} — {height_label(f)} {esc(f["kind"])}">
+      <div>
+        <span class="badge">{esc(f["comic_title"])} · Christmas Top 3</span>
+        <h2>{esc(f["name"])}</h2>
+        <p class="sec-lede">{esc(f["blurb"])}</p>
+        <p><b>Height:</b> {height_label(f)} tall</p>
+        <div class="price">Coming soon — no price yet</div>
+        <p class="avail">{esc(availability_txt(f["availability"]))}</p>
+        <p><a class="btn" href="/christmas/">The Christmas Slate →</a>
+        <a class="btn ghost" href="{esc(f["url"])}" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></p>
+        <p class="note">{STORE_NOTE}</p>
+      </div>
+    </div>
+    <div class="cat-links"><a href="/store/figurines/{f["comic"]}/">More {esc(f["comic_title"])}</a><a href="/store/figurines/">All figurines by comic</a></div>
+  </section>"""
+        return shell(cat, f'{f["name"]} figurine', "/store/", body, f["blurb"])
     variants = chr(10).join(
         f'      <div class="variant"><span>{esc(v["pose"])} · {esc(v["name"])} — {height_label(f)}'
         + (f' · set of {f["set_size"]}' if "set_price" in f else '')
@@ -1951,6 +2040,7 @@ def render_sitemap(cat):
             "/aiwarz/universes/", "/aiwarz/cards/", "/store/", "/watch/",
             "/planned/", "/teams/", "/press/", "/press/photos/",
             "/properties/gabes-night-out/issues/"] \
+        + (["/christmas/"] if cat["meta"].get("christmas_slate", {}).get("published") else []) \
         + [f'/store/{c["slug"]}/' for c in cat["store"]["categories"]] \
         + [f'/store/figurines/{g["slug"]}/' for g in cat["store"].get("figurine_comics", [])] \
         + [f'/store/figurines/{f["comic"]}/{f["slug"]}/' for f in cat["store"].get("figurines", [])] \
@@ -2156,6 +2246,11 @@ def validate(cat):
             if slug in ("coloring-books", "jesses-personal-collection", "watches-jewelry", "novels"):
                 if not 1 <= len(p.get("variants", [])) <= 3:
                     problems.append(f'product needs 1-3 variants: {p["name"]}')
+            elif p.get("coming_soon"):
+                if not 1 <= len(p.get("variants", [])) <= 3:
+                    problems.append(f'coming-soon product needs 1-3 variants: {p["name"]}')
+                if p.get("price") is not None or p.get("buy_url"):
+                    problems.append(f'coming-soon product must carry no price/buy button: {p["name"]}')
             elif len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
             for v in p.get("variants", []):
@@ -2191,10 +2286,16 @@ def validate(cat):
         if _counts[_comic] < 15:
             problems.append(f"comic {_comic} must have at least 15 figurines, got {_counts[_comic]}")
     for f in figs:
-        if set(f.get("poses", {})) != {"a", "b", "c"}:
-            problems.append(f'figurine missing pose variants: {f["name"]}')
-        if set(f.get("buy_urls", {})) != {"a", "b", "c"} or not all(f["buy_urls"].values()):
-            problems.append(f'figurine missing buy button: {f["name"]}')
+        if f.get("coming_soon"):
+            # Christmas Top 3 (Jesse Dec 24, 2026): listed coming soon,
+            # no price/poses/buy buttons invented before Jesse sets them.
+            if f.get("buy_urls") or f.get("set_price") is not None:
+                problems.append(f'coming-soon figurine must carry no price/buy button: {f["name"]}')
+        else:
+            if set(f.get("poses", {})) != {"a", "b", "c"}:
+                problems.append(f'figurine missing pose variants: {f["name"]}')
+            if set(f.get("buy_urls", {})) != {"a", "b", "c"} or not all(f["buy_urls"].values()):
+                problems.append(f'figurine missing buy button: {f["name"]}')
         if "preorder" in f.get("availability", "").lower():
             problems.append(f'figurine availability says preorder: {f["name"]}')
     if prices != {"3D Printed": 13.99, "Hand Painted": 19.99, "Ceramic": 23.99}:
@@ -2271,13 +2372,16 @@ def validate(cat):
             HERE, p["image"].lstrip("/")), "rb").read()).hexdigest(), None) \
             if p.get("image") and os.path.isfile(os.path.join(HERE, p["image"].lstrip("/"))) \
             and os.path.getsize(os.path.join(HERE, p["image"].lstrip("/"))) else None
-        if p.get("price", 0) > 0 and not p.get("buy_url"):
+        if (p.get("price") or 0) > 0 and not p.get("buy_url"):
             problems.append(f"missing buy button: {p['name']}")
         for v in p.get("variants", []):
             check_photo(f'{p["name"]} / {v["label"]}', v.get("image"), p["slug"])
-            if v.get("price", 0) > 0 and not v.get("buy_url"):
+            if (v.get("price") or 0) > 0 and not v.get("buy_url"):
                 problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
     for f in figs:
+        if f.get("coming_soon"):
+            check_photo(f["name"], f.get("image"))
+            continue
         for pose in "abc":
             check_photo(f'{f["name"]} pose {pose}', f.get("poses", {}).get(pose))
             if not f.get("buy_urls", {}).get(pose):

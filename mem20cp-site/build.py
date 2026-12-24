@@ -2358,15 +2358,19 @@ def validate(cat):
     gb = [f for f in figs if f["comic"] == "gabes-bongs"]
     if len(gb) != 50:
         problems.append(f"Gabe's Bongs must have exactly 50 display figurines (Jesse Dec 21 07:44), got {len(gb)}")
-    # Every comic at least 15 figures x 3 poses = 45 variants (Jesse Dec 20,
-    # 2026 23:26-23:27); THE Z CORPS 18, Private Three 15 singles + trio set.
+    # Figurines match approved mem20comz per-comic cast 1:1 (Jesse Dec 24,
+    # 2026 approved all sets, 226 matched); cast size is the truth per comic,
+    # superseding the Dec 20 at-least-15 rule. Buildings/sets ride on top.
     from collections import Counter as _Counter
-    _counts = _Counter(f["comic"] for f in figs)
-    for _comic in ("dreamz", "the-z-corps", "hermes", "kimi-and-grok", "longcat",
-                   "muse-keeps-the-ledger", "slot-23-the-white", "o-pen-code",
-                   "clauds-curser", "gabes-night-out", "the-private-three", "the-zs"):
-        if _counts[_comic] < 15:
-            problems.append(f"comic {_comic} must have at least 15 figurines, got {_counts[_comic]}")
+    _counts = _Counter(f["comic"] for f in figs if f.get("mem20comz_approved"))
+    _cast = {"clauds-curser": 19, "dreamz": 4, "gabes-night-out": 16,
+             "hermes": 17, "kimi-and-grok": 12, "longcat": 14,
+             "muse-keeps-the-ledger": 12, "o-pen-code": 19,
+             "slot-23-the-white": 17, "the-private-three": 20,
+             "the-z-corps": 26, "the-zs": 33, "well-be-right-back": 17}
+    for _comic, _want in _cast.items():
+        if _counts[_comic] != _want:
+            problems.append(f"comic {_comic} must have {_want} matched figurines, got {_counts[_comic]}")
     for f in figs:
         if f.get("coming_soon"):
             # Christmas Top 3 (Jesse Dec 24, 2026): listed coming soon,

@@ -743,7 +743,7 @@ def top3_key(slug):
 FLAGSHIP_ORDER = ["dreamz", "o-pen-code", "gabes-night-out", "the-z-corps",
                   "the-private-three", "clauds-curser", "hermes",
                   "muse-keeps-the-ledger", "kimi-and-grok", "the-zs",
-                  "longcat", "slot-23-the-white"]
+                  "longcat", "slot-23-the-white", "well-be-right-back"]
 FLAGSHIP = {
  "the-z-corps": dict(bg="#0a1230", panel="#12205a", accent="#ffd23f", accent2="#4ade80",
    font="'Arial Black',Arial,sans-serif", motif="halftone newsprint · witness table · speed lines",
@@ -877,6 +877,18 @@ FLAGSHIP = {
    related=[("the-z-corps","The three globes hold Jesse, Muse, Jammee, Gabe, and Playto."),
             ("gabes-night-out","Gabe and the real Playto keep the red drawer."),
             ("muse-keeps-the-ledger","Muse and Jammee keep the blue drawer.")]),
+ "well-be-right-back": dict(bg="#2b1a12", panel="#3d2618", accent="#f59e0b", accent2="#2dd4bf",
+   font="'Comic Sans MS','Segoe Print',cursive", motif="kitchen clock · paper list · tomato and teal",
+   overview="The List Says Milk", issues="The Errand",
+   playto="Playto is the basket-dachshund beside Jammee — he guards the paper list, never sits on it, never sits.",
+   chars=[("Jammee","Holds the list","Glasses, ponytail, tattoo sleeves. Pronounced JAY-mee. Twenty minutes, she said."),
+          ("Stella","Knows everybody","Jammee's mom, 5'1\", long brown hair — looks like Jammee just older. Every detour knows her name."),
+          ("Jesse","Doorway, coffee","5'7\" and staying out of the way. Scale locked against Stella."),
+          ("Sabrina","Stella's daughter","Jammee's sister."),
+          ("Terra","Stella's daughter","Jammee's sister."),
+          ("Aria","Narrator, clock captions","Resident narrator and curator of mem20CP. Her clock never lies: 10:00 to 15:04.")],
+   related=[("gabes-night-out","Jammee, Jesse, and the WaterShack table live there."),
+            ("kimi-and-grok","Another counter where the true price is never money alone.")]),
 }
 
 # World canon (Jesse Dec 23, 2026): extracted from series bibles only.
@@ -926,6 +938,10 @@ WORLD = {
   ("The rules","Drift summarizes; preservation decides what stays verbatim, read aloud and checked against a witness. 'I love you' cannot be summarized."),
   ("The people","Jesse 500 stands in the twenty-third slot. Muse remembers. Gabe's laugh is kept first, exactly as it was."),
   ("Constants","Playto the solid line guards the empty slot, the only solid line in the white. Aria curates from the drawer margin.")],
+ "well-be-right-back": [("The place","La Jara ground level: the house and fridge, the truck, yard-sale tables, the store with the BACK IN 15 MINUTES sign, the empty milk case. Every episode starts and ends at the kitchen table where the list lives."),
+  ("The rules","Warm accumulation: every detour is caused by the prior kindness or shortcut. Time is real and counted — Aria's clock captions never lie. A stale list, a stale sign, stale prices: re-checking live is how anything gets fixed."),
+  ("The people","Jammee holds the list; Stella knows everybody. Jesse in the doorway with coffee, Sabrina and Terra, neighbors Stella knows by name. No villain — the antagonist is the chain itself."),
+  ("Constants","Playto the basket-dachshund guards the list and never sits. Playtoz keeps the list by phone. Aria keeps the clock. Muse scores, never ten.")],
 }
 
 def comics_of(cat):

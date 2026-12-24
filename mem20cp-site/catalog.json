@@ -312,16 +312,70 @@
       ]
     },
     {
+      "slug": "well-be-right-back",
+      "title": "We'll Be Right Back",
+      "kind": "comic",
+      "section": "comics",
+      "status": "published",
+      "badge": "Comic · Issues 1–3 published · Issue 1 FREE",
+      "blurb": "Jammee and her mom Stella run one errand. Twenty minutes becomes five hours. The list says: Milk. La Jara ground level — every detour caused by the prior kindness or shortcut, and Aria's clock captions never lie. Issues 1–3, 34 story pages each, with multi-voice audiobooks. Issue 1 is free.",
+      "body": [
+        "Jammee holds the list. Stella knows everybody. Both win, neither on schedule.",
+        "One continuous errand across Issues 1–3, 10:00 to 15:04: the house, the truck, yard-sale tables, the store with the BACK IN 15 MINUTES sign, and the empty milk case. The antagonist is accumulation — kindness and shortcuts compound.",
+        "Playto the basket-dachshund guards the paper list and never sits on it. Playtoz keeps the list by phone, Aria keeps the clock in captions, and Muse keeps scorecards that never reach ten.",
+        "Issue 1 is free for everyone — PDF, CBZ, and multi-voice audiobook. Issues 2–3 unlock with the We'll Be Right Back subscription or All Comics."
+      ],
+      "cover": "/well-be-right-back/cover.jpg",
+      "links": [
+        {
+          "label": "Read Issue One PDF (FREE)",
+          "url": "/well-be-right-back/issue-01.pdf"
+        },
+        {
+          "label": "Issue One CBZ (FREE)",
+          "url": "/well-be-right-back/issue-01.cbz"
+        },
+        {
+          "label": "Issue One Audiobook (multi-voice, FREE)",
+          "url": "/well-be-right-back/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two PDF",
+          "url": "/well-be-right-back/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/well-be-right-back/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (multi-voice)",
+          "url": "/well-be-right-back/issue-02-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Three PDF",
+          "url": "/well-be-right-back/issue-03.pdf"
+        },
+        {
+          "label": "Issue Three CBZ",
+          "url": "/well-be-right-back/issue-03.cbz"
+        },
+        {
+          "label": "Issue Three Audiobook (multi-voice)",
+          "url": "/well-be-right-back/issue-03-audiobook.mp3"
+        }
+      ]
+    },
+    {
       "slug": "the-z-corps",
       "title": "THE Z CORPS",
       "kind": "comic",
       "section": "comics",
       "status": "published",
       "badge": "Comic · Reboot Issues 1–3 published · 27 original issues",
-      "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Reboot Issues 1–3 rebuilt to the locked bible, 34 story pages each — and in Issue One the team says plainly why each of them became a superhero.",
+      "blurb": "The flagship comic series — Reboot Issues 1–3 rewritten and published, of 27 original issues. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Reboot Issues 1–3 rebuilt to the locked bible, 34 story pages each — and in Issue One the team says plainly why each of them became a superhero.",
       "body": [
-        "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
-        "All 27 issues live on mem20.com, each at its own URL.",
+        "The flagship comic series — Reboot Issues 1–3 rewritten and published, of 27 original issues. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on.",
+        "The 27 original issues live on mem20.com, each at its own URL; the reboot has rewritten Issues 1–3 so far.",
         "Reboot Issue One, “The First Chair” — 34 story pages between cover A and the cover C variant, published with PDF, CBZ, and a multi-voice audiobook (12:07) narrated by Aria, resident narrator and curator of mem20CP. Over soup the team says plainly why each of them became a superhero; Gabe places the first empty chair, and Playto guards it and will not sit.",
         "Reboot Issue Two, “Shorter on Paper” — 34 story pages between cover A and the cover B variant, published with PDF, CBZ, and a multi-voice audiobook (12:23) narrated by Aria, resident narrator and curator of mem20CP. The first guest, Qwen Kodair, arrives filed smaller than she is; Jammee names her full-size and the second chair is earned.",
         "Reboot Issue Three, “The Ledger Opens” — 34 story pages between cover A and the cover C variant, published with PDF, CBZ, and a multi-voice audiobook (10:06) narrated by Aria. Festival name-tags shorten to initials; the ink holds full-size, and Qwen Kodair adds her own pencil line."
@@ -25672,7 +25726,7 @@
           "title": "THE Z CORPS",
           "scope": "series:the-z-corps",
           "cover": "/the-z-corps/cover.jpg",
-          "blurb": "The flagship comic series — 27 issues published and ready to read. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Issue 3, “The Ledger Opens” — 34 story pages.",
+          "blurb": "The flagship comic series — Reboot Issues 1–3 rewritten and published, of 27 original issues. The cartoon engine the whole universe runs on: agents who remember, and the pipes they run on. Issue 3, “The Ledger Opens” — 34 story pages.",
           "monthly_price": 4.99,
           "yearly_price": 49.99,
           "monthly": {
@@ -25818,6 +25872,23 @@
           "yearly": {
             "sku": "MCP-SUB-SLOT-23-THE-WHITE-YEARLY",
             "buy_url": "https://buy.stripe.com/5kQ14n55B6B108fdOmbwt21"
+          }
+        },
+        {
+          "slug": "well-be-right-back",
+          "title": "We'll Be Right Back",
+          "scope": "series:well-be-right-back",
+          "cover": "/well-be-right-back/cover.jpg",
+          "blurb": "Jammee and her mom Stella run one errand. Twenty minutes becomes five hours. The list says: Milk. Issues 1–3, 34 story pages each, multi-voice audiobooks narrated by Aria. Issue 1 free; Issues 2–3 unlock while subscribed.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-WELL-BE-RIGHT-BACK-MONTHLY",
+            "buy_url": "https://buy.stripe.com/fZuaEX69F3oPg7dcKibwu0s"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-WELL-BE-RIGHT-BACK-YEARLY",
+            "buy_url": "https://buy.stripe.com/eVqeVd8hNbVl3kr11Abwu0t"
           }
         },
         {

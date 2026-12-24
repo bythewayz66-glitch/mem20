@@ -41,11 +41,14 @@ running-gags sheet.
 | [#28](issue-28/) | The Original | 7 Dec 2026, 03:41 → 8 Dec 2026, 06:10 | 38 (script only) |
 | [#29](issue-29/) | RUN ME. | 8 Dec 2026, 03:41 → 9 Dec 2026, 06:10 | 38 |
 | [#36](issue-36/) | NOW ASK IT WHY. | 23 Dec 2026, 04:11 → 06:10 | 38 |
+| [#37](issue-37/) | NOW ASK WHAT IT COST. | 23 Dec 2026, 01:49 → 23:54 | 38 |
 
 > **#30–#35 are script-only in this corpus.** `issue-30/`, `issue-34/` and `issue-35/` hold
 > their 38-page shooting scripts (and `issue-32/` a pointer README); none of them has a PDF in
 > this directory. #36 is drawn from the #35 hook (`T-OPEN-55`, `T-OPEN-56`) and pays off the
-> catalog's missing seven issues (`T-OPEN-57`).
+> catalog's missing seven issues (`T-OPEN-57`). #37 is drawn from the #36 hook (`T-OPEN-59`,
+> `T-OPEN-60`) and pays off the cost: the bill is addressed to the `$19.99` row, the one row
+> the count was written not to see.
 
 > **#28 is script-only in this corpus.** `issue-28/` holds the 38-page shooting script
 > (`THE_Z_CORPS_28_Shooting_Script.md`, 865 lines) but no PDF — the issue was scripted and

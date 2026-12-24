@@ -1223,6 +1223,14 @@ def showcase_works():
     return []
 
 
+def showcase_pdf_links(w, first_class="btn ghost"):
+    pdfs = w.get("pdfs") or [{"label": "Download PDF", "href": w["pdf"]}]
+    return " ".join(
+        f'<a class="{first_class if i == 0 else "btn ghost"}" '
+        f'href="{esc(p["href"])}">{esc(p["label"])}</a>'
+        for i, p in enumerate(pdfs))
+
+
 def showcase_banner():
     works = showcase_works()
     if not works:
@@ -1237,7 +1245,7 @@ def showcase_banner():
             f'permission. {esc(w["status"])}. {len(works)} work(s) in the '
             f'Showcase, kept updated with her full works.</p>'
             f'<p><a class="btn" href="/playtoz-showcase/">Read in the Playtoz Showcase</a> '
-            f'<a class="btn ghost" href="{esc(w["pdf"])}">Chapter One PDF</a></p>'
+            f'{showcase_pdf_links(w)}</p>'
             f'</div></div>\n')
 
 
@@ -1255,7 +1263,7 @@ def render_showcase(cat):
             f'<div><span class="badge featured">Playtoz Showcase</span>'
             f'<h3>{esc(w["title"])}</h3><p>{esc(w["blurb"])}</p>'
             f'<p class="note">By {esc(w["author"])}. {esc(w["status"])}.</p>'
-            f'<p><a class="btn" href="{esc(w["pdf"])}">Download PDF</a></p>'
+            f'<p>{showcase_pdf_links(w, "btn")}</p>'
             f'</div></div><section>{paras}</section>')
     body = f"""
   <section>

@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+import json, os, shutil, tempfile, unittest
+import auto_publish as ap
+
+CH3 = """
+## Chapter Three: The Platform of Returned Things
+
+Ines found the platform at 12:07, where Ticket sat beside a bench of
+lost umbrellas, gloves, and one small brass lantern still warm. """ + \
+    " ".join(["The tram waited while the small hours sorted what people "
+              "meant to keep from what they only feared to lose."] * 30) + """
+
+A woman took back her umbrella and laughed at the rain that had
+waited forty years to be forgiven by somebody carrying it home.
+
+A boy took back his glove, still warm, and waved at the tram with
+the hand that had been cold since the winter he stopped waving.
+
+Ticket stood up, and Ines drove the returned things home by streets
+that existed only for people ready to receive them again at dawn.
+
+*— End of Chapter Three*
+"""
+
+
+class AutoPublish(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.src = os.path.join(self.tmp, "src")
+        self.show = os.path.join(self.tmp, "show")
+        shutil.copytree(ap.DEFAULT_SOURCE, self.src)
+        os.makedirs(self.show)
+        for f in ("works.json", "cartographer-cover.webp", "index.html"):
+            shutil.copy(os.path.join(ap.HERE, f), self.show)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_real_state_no_op(self):
+        works, chapters, new, v = ap.plan(ap.DEFAULT_SOURCE, ap.HERE)
+        self.assertEqual(([c["n"] for c in chapters], new, v), ([1, 2], [], []))
+
+    def test_new_chapter_dry_run_then_apply(self):
+        with open(os.path.join(self.src, "THE-CARTOGRAPHER-OF-SMALL-HOURS.md"),
+                  "a", encoding="utf-8") as f:
+            f.write(CH3)
+        open(os.path.join(
+            self.src, "the-cartographer-of-small-hours-chapter-three-PRIVATE.pdf"),
+            "wb").write(b"%PDF-fake" + b"x" * 2000)
+        works, chapters, new, v = ap.plan(self.src, self.show)
+        self.assertEqual(([c["n"] for c in new], v), ([3], []))
+        w = ap.apply(self.src, self.show, works, chapters, today="2026-12-25")
+        self.assertIn("One–Three", w["status"])
+        self.assertEqual(len(w["pdfs"]), 3)
+        self.assertTrue(os.path.isfile(os.path.join(
+            self.show, "the-cartographer-of-small-hours-chapter-three.pdf")))
+        # Idempotent: re-plan sees nothing new.
+        _, _, new2, v2 = ap.plan(self.src, self.show)
+        self.assertEqual((new2, v2), ([], []))
+        self.assertEqual(ap.check_public_clean(
+            [os.path.join(self.show, "works.json")]), [])
+
+    def test_private_material_fail_closed(self):
+        with open(os.path.join(self.src, "THE-CARTOGRAPHER-OF-SMALL-HOURS.md"),
+                  "a", encoding="utf-8") as f:
+            f.write(CH3.replace("returned things",
+                                "different" + " from yesterday"))
+        open(os.path.join(
+            self.src, "the-cartographer-of-small-hours-chapter-three-PRIVATE.pdf"),
+            "wb").write(b"%PDF-fake" + b"x" * 2000)
+        _, _, new, v = ap.plan(self.src, self.show)
+        self.assertTrue(any(x.startswith("private-material") for x in v), v)
+
+    def test_missing_pdf_fail_closed(self):
+        with open(os.path.join(self.src, "THE-CARTOGRAPHER-OF-SMALL-HOURS.md"),
+                  "a", encoding="utf-8") as f:
+            f.write(CH3)
+        _, _, _, v = ap.plan(self.src, self.show)
+        self.assertIn("chapter-pdf-missing:ch3", v)
+
+    def test_ledger_no_duplicate(self):
+        r = {"chapters_sha256": "abc123", "chapters": [1, 2]}
+        self.assertTrue(ap.ledger_append(self.show, r))
+        self.assertFalse(ap.ledger_append(self.show, r))
+
+
+if __name__ == "__main__":
+    unittest.main()

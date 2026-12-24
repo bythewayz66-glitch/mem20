@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-24",
- "note": "Playtoz Showcase (Jesse Dec 24, 2026): Playtoz's own full works, front and center on Novels. Add a work here and rebuild to keep updated. Different From Yesterday is private/unpublished and excluded unless Jesse says otherwise.",
+ "note": "Playtoz Showcase: Playtoz's own full works, front and center on Novels. Auto-published by auto_publish.py (WARDEN/system bound) when a new chapter lands.",
  "works": [
   {
    "slug": "the-cartographer-of-small-hours",

@@ -471,6 +471,9 @@ def watch_groups_html(items):
     # owners reach them through barcode unlock on each series page.
     locked = premium_paths()
     items = [w for w in items if w.get("url") not in locked]
+    items = sorted(items, key=lambda w: next(
+        (r for t, r in TOP3_TITLES.items() if w["title"].startswith(t)),
+        len(TOP3)))
     groups = {}
     for w in items:
         groups.setdefault(watch_group_name(w), []).append(w)
@@ -579,9 +582,9 @@ def render_christmas(cat):
 {ks_banner(cat["meta"])}
     <div class="card"><h3>Gifting, plain and honest</h3>
     <p>Digital is instant: free Issue Ones download right now, anywhere.
-    Physical collectibles ship to US addresses only, in USD, made to order
-    — shipping is calculated at checkout and they will not arrive by
-    Christmas. Order one as a gift and send the free Issue One today;
+    Physical collectibles ship to US addresses only, prices in USD,
+    made to order — US shipping $8 flat at checkout, shipped in 7–14
+    days, and they will not arrive by Christmas. Order one as a gift and send the free Issue One today;
     the physical piece follows after the holiday.</p></div>
     <p class="note">Kickstarter goal $15,000 USD · deadline {esc(slate["kickstarter_deadline"])} ·
     <a href="{esc(ks["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
@@ -672,7 +675,20 @@ FLAGSHIP_CSS = """
 .mailform{display:grid;gap:10px;max-width:560px}.mailform input[type=email]{padding:13px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px}
 @media(max-width:720px){.flag-hero{grid-template-columns:1fr}}
 """
-FLAGSHIP_ORDER = ["the-z-corps", "gabes-night-out", "dreamz", "o-pen-code",
+# Featured top 3 on every page (Jesse Dec 24, 2026): #1 Dreamz,
+# #2 O-pen-code, #3 Gabe's Night Out; everything else keeps its order.
+TOP3 = ["dreamz", "o-pen-code", "gabes-night-out"]
+TOP3_RANK = {slug: i for i, slug in enumerate(TOP3)}
+# Store catalog comic slugs for Gabe's Night Out vary by category.
+TOP3_RANK.update({"gabe": 2, "gabe-night-out": 2})
+TOP3_TITLES = {"Dreamz": 0, "O-pen-code": 1, "Gabe's Night Out": 2}
+
+
+def top3_key(slug):
+    return TOP3_RANK.get(slug, len(TOP3))
+
+
+FLAGSHIP_ORDER = ["dreamz", "o-pen-code", "gabes-night-out", "the-z-corps",
                   "the-private-three", "clauds-curser", "hermes",
                   "muse-keeps-the-ledger", "kimi-and-grok", "the-zs",
                   "longcat", "slot-23-the-white"]
@@ -929,7 +945,7 @@ def flag_shell(cat, p, current, inner, title_suffix=""):
                  short_blurb(p)[0])
 
 def related_html(cat, p):
-    rel = FLAGSHIP[p["slug"]]["related"]
+    rel = sorted(FLAGSHIP[p["slug"]]["related"], key=lambda r: top3_key(r[0]))
     if not rel:
         return ""
     by = {x["slug"]: x for x in cat["properties"]}
@@ -1109,9 +1125,9 @@ page — story, characters, figurines, audiobooks, and a free first issue.</p>
 <div class="comic-grid">{cards}</div></section>
 <section><h2>Latest issues</h2><div class="rail">{latest_cards}</div></section>
 <section><h2>Start here</h2><p class="sec-lede">New to mem20CP? Start with
-<a href="/properties/the-z-corps/">THE Z CORPS</a>, the flagship;
-<a href="/properties/dreamz/">Dreamz</a>, the winner; or
-<a href="/properties/gabes-night-out/">Gabe's Night Out</a> for the warm one.
+#1 <a href="/properties/dreamz/">Dreamz</a>, the winner;
+#2 <a href="/properties/o-pen-code/">O-pen-code</a>; or
+#3 <a href="/properties/gabes-night-out/">Gabe's Night Out</a> for the warm one.
 Every Issue 1 is free.</p></section>
 <section><div class="card"><h3>AiWarz — every universe, one card game</h3>
 <p>Exact dice set: 1 Sigil d20 + 2 Ink d6 + 1 Horde d8.</p>
@@ -1205,13 +1221,15 @@ def render_page(cat, title, badge, body, links, cover=None, subscribe_slug=None,
 
 def render_aiwarz_pages(cat):
     a = cat["aiwarz"]
+    sample_cards = sorted(a["sample_cards"],
+                          key=lambda cd: TOP3_TITLES.get(cd.get("series", ""), len(TOP3)))
     cards = chr(10).join(
         f'      <div class="card tcg-card" data-search="{esc((cd["name"]+" "+cd["series"]+" "+cd["type"]+" "+cd["rarity"]).lower())}">'
         + (f'<img class="cover" src="{esc(cd["image"])}" alt="{esc(cd["name"])} AiWarz card">' if cd.get("image") else '')
         + f'<span class="badge">{esc(cd["series"])} · {esc(cd["rarity"])}</span>'
         f'<h3>{esc(cd["name"])}</h3>'
         f'<p class="stats">{esc(cd["type"])} · Ink {cd["ink"]} · {esc(cd["stats"])}</p>'
-        f'<p>{esc(cd["ability"])}</p></div>' for cd in a["sample_cards"])
+        f'<p>{esc(cd["ability"])}</p></div>' for cd in sample_cards)
     paras = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a["story"])
     hype = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a.get("hype", []))
 
@@ -1234,7 +1252,8 @@ def render_aiwarz_pages(cat):
         f'<p><b>Hero:</b> {esc(d["hero"])} ({esc(d["hero_class"])}) · '
         f'<b>Keyword:</b> {esc(d["keyword"])}</p><p>{esc(d["hype"])}</p>'
         f'<a class="btn" href="{esc(d["url"])}" download>Rules PDF — free</a></div>'
-        for d in downloads if d.get("kind") == "comic")
+        for d in sorted((d for d in downloads if d.get("kind") == "comic"),
+                        key=lambda d: TOP3_TITLES.get(d["title"], len(TOP3))))
     core_btn = (f'<a class="btn" href="{esc(core_dl["url"])}" download>'
                 f'Core Rules PDF — free</a>') if core_dl else ''
     sample_pic = ""
@@ -1358,7 +1377,9 @@ def render_aiwarz_pages(cat):
 
 
 def store_products(cat, slug):
-    return [p for p in cat["store"]["products"] if p["category"] == slug]
+    return sorted((p for p in cat["store"]["products"]
+                   if p["category"] == slug),
+                  key=lambda p: top3_key(p.get("comic")))
 
 
 def store_category_count(cat, slug):
@@ -1370,7 +1391,8 @@ def store_category_count(cat, slug):
 
 
 def subscription_plans(cat):
-    return cat["store"].get("subscriptions", {}).get("plans", [])
+    return sorted(cat["store"].get("subscriptions", {}).get("plans", []),
+                  key=lambda x: top3_key(x["slug"]))
 
 
 def store_total(cat):
@@ -1397,7 +1419,7 @@ def product_card(p):
         + (f'<img class="cover" src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" loading="lazy">' if p.get("image") else '')
         + f'<span class="badge">{esc(p["kind"])}</span><h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">{esc(p["name"])}</a></h3>'
         f'<p>{esc(product_description(p))}</p><div class="price">${p["price"]:.2f}</div>'
-        f'<p class="avail">{esc(p["availability"])}</p>'
+        f'<p class="avail">{esc(availability_txt(p["availability"]))}</p>'
         + (f'<a class="btn" href="{esc(p["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout \u2197</a> '
            if p.get("buy_url") else '')
         + f'<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></div>')
@@ -1412,8 +1434,9 @@ def crumbs(*trail):
 
 STORE_NOTE = ('Open to everyone — no Kickstarter backing needed. Buy direct '
               'through secure Stripe checkout, or back the Kickstarter for '
-              'campaign rewards. Collectibles are made to order — '
-              'no fake stock counts, produced after order and shipped in 7–14 days, US shipping $8 flat at checkout. Digital '
+              'campaign rewards. Prices in USD. US shipping only — $8 flat '
+              'at checkout. Collectibles are made to order, no fake stock '
+              'counts, produced after order and shipped in 7–14 days. '
               'Start free, own the rest: Issue 1 and novel 20-page previews are '
               'free; premium issues unlock with your product barcode.')
 
@@ -1429,6 +1452,14 @@ def design_count_txt(prods):
         n = counts[0]
         return f'{n} distinct design{"s" if n != 1 else ""} each'
     return f'{counts[0]}–{counts[-1]} distinct designs each'
+
+
+def availability_txt(text):
+    """Plain US-only/USD wording wherever a shipping time is stated."""
+    if "ships in 7–14 days" in text and "US shipping only" not in text:
+        return text.replace("ships in 7–14 days",
+                            "US shipping only · prices in USD · ships in 7–14 days")
+    return text
 
 
 def product_description(p):
@@ -1532,7 +1563,7 @@ def store_comics(cat, slug):
     seen = {}
     for p in store_products(cat, slug):
         seen.setdefault(p["comic"], p["comic_title"])
-    return sorted(seen.items(), key=lambda kv: kv[1])
+    return sorted(seen.items(), key=lambda kv: (top3_key(kv[0]), kv[1]))
 
 
 def render_store_category(cat, category):
@@ -1691,7 +1722,7 @@ def render_store_product(cat, category, p):
     <p class="sec-lede">{esc(p["blurb"])}</p>
     {f'<p><img src="{esc(p["image"])}" alt="{esc(p["name"])} product photo" style="width:100%;max-width:640px;border-radius:16px"></p>' if p.get("image") else ''}
     <div class="price">from ${p["price"]:.2f}</div>
-    <p class="avail">{esc(p["availability"])}</p>
+    <p class="avail">{esc(availability_txt(p["availability"]))}</p>
     <p>{buy}<a class="btn ghost" href="{esc(p["url"])}" target="_blank" rel="noopener">Also on Kickstarter ↗</a></p>
     <h3>Choose your design</h3>
     <div class="grid">
@@ -1729,6 +1760,9 @@ def render_figurines_index(cat):
   <section>
     <h2>Figurines</h2>
     <p class="sec-lede">{esc(category_description(cat, next(c for c in st["categories"] if c["slug"] == "figurines")))}</p>
+    <div class="explore">
+{tiles}
+    </div>
     <div class="card">
       <span class="badge">Featured · Jesse's Personal Collection</span>
       <a href="/store/jesses-personal-collection/slot-23-the-white/slot-23-ball-bundle/"><img src="/store/img/jesses-personal-collection/slot23-ball-bundle-tri.webp" alt="All three Slot 23 Balls on a table top" style="width:100%;border-radius:16px"></a>
@@ -1736,9 +1770,6 @@ def render_figurines_index(cat):
       <p>Every item in this collection was hand designed by the founder himself. With Playto's assistance.</p>
       <div class="price">$74.99</div>
       <p><a class="btn" href="/store/jesses-personal-collection/">Shop Jesse's Personal Collection</a></p>
-    </div>
-    <div class="explore">
-{tiles}
     </div>
     <p class="note">{STORE_NOTE}</p>
   </section>"""
@@ -1805,7 +1836,7 @@ def render_figurine(cat, f):
         <p class="sec-lede">{esc(f["blurb"])}</p>
         <p><b>Height:</b> {height_label(f)} tall</p>
 {variants}
-        <p class="avail">{esc(f["availability"])}</p>
+        <p class="avail">{esc(availability_txt(f["availability"]))}</p>
         <a class="btn" href="{esc(f["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a>
         <p class="note">{STORE_NOTE}</p>
       </div>
@@ -1833,7 +1864,7 @@ def render_press(cat):
         f'alt="{esc(covers[slug]["title"])} cover" loading="lazy" '
         f'style="width:100%;border-radius:12px">'
         f'<figcaption class="note">{esc(covers[slug]["title"])} cover</figcaption></figure>'
-        for slug in ("the-z-corps", "dreamz", "gabes-night-out")
+        for slug in ("dreamz", "o-pen-code", "gabes-night-out")
         if covers.get(slug, {}).get("cover"))
     if cat["aiwarz"].get("sample_image"):
         press_pics += (
@@ -1893,7 +1924,7 @@ def render_press_photos(cat):
         f'alt="{esc(covers[slug]["title"])} cover" loading="lazy" '
         f'style="width:100%;border-radius:12px">'
         f'<figcaption class="note">{esc(covers[slug]["title"])} cover</figcaption></figure>'
-        for slug in ("the-z-corps", "dreamz", "gabes-night-out")
+        for slug in ("dreamz", "o-pen-code", "gabes-night-out")
         if covers.get(slug, {}).get("cover"))
     if cat["aiwarz"].get("sample_image"):
         pics += (

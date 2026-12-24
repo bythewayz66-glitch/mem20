@@ -7,7 +7,7 @@
     "method": "mem20CP is Jesse and Playto making stories together — Playto writes a good portion, Jesse reads it and makes the tweaks that bring it to more humans.",
     "proof": "Family and friends read the comics cover to cover in one sitting, watched full episodes, and asked for more.",
     "ladder": "Every property knows its adaptation target from day one: novel to film, comic to cartoon or sitcom.",
-    "updated": "2026-12-23",
+    "updated": "2026-12-24",
     "kickstarter": {
       "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
       "badge": "Kickstarter · Live",
@@ -19,11 +19,297 @@
       "date": "2026-12-25",
       "title": "The Christmas Slate",
       "lede": "Merry Christmas from mem20CP. Start free with the featured top three — Issue One of every series is free to read and listen to — then explore the whole catalog.",
-      "top3": ["dreamz", "o-pen-code", "gabes-night-out"],
+      "top3": [
+        "dreamz",
+        "o-pen-code",
+        "gabes-night-out"
+      ],
       "kickstarter_deadline": "January 19, 2027"
     }
   },
   "properties": [
+    {
+      "slug": "dreamz",
+      "title": "Dreamz",
+      "kind": "comic",
+      "section": "comics",
+      "status": "published",
+      "badge": "Comic · Issues 1–8 + Special Editions published",
+      "featured": true,
+      "featured_label": "★ Featured Winner — Special Edition",
+      "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together. Issue Five, “The Key That Asked” — 34 pages: the key-shape with no lock yet learns to ask first, and Jesse builds the pause in. Every lock gets to say yes, no, or not yet. Five more minutes. Then we ask together. Issue Six, “The Chair Beside the Asking” — 150 pages: the shape that hadn't asked becomes a small empty chair that sits beside people who cannot ask alone. It never answers for them. We don't audit the asking. Five more minutes. Then we sit together. Issue Seven, “The Table That Held a Place” — 150 pages: the faint table learns to ask, and holds a place for what people carry too long. Yes, no, and not yet honored. We don't audit what is set down. Dreamz has grown a little since we last really looked. Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: a shelf that keeps what people set down where they can still see it. Five more minutes. Then we keep it in sight together. Issue Eight SPECIAL EDITION, “The River That Asked the Rain” — 300 pages, ten chapters: a river that asks the rain first, and the following is allowed to take as long as it takes. Five more minutes. Then we follow it together.",
+      "body": [
+        "Dreamz dreams the inventions, both switches on, and everything left over goes to her. No hard ink: painterly dissolving edges, iridescent pastel, borderless floating panels, whisper lettering.",
+        "Issue One, “Five More Minutes” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “The Invention That Asked First” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we decide together.”",
+        "Issue Three, “Heavy, For Someone Else” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we carry it together.”",
+        "Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages: cover, character model pages, title and contents, ten chapters with dividers and 280 story pages, a three-page epilogue, and back cover. Published with PDF, CBZ, and an Aria audiobook. Character locks held across every chapter; style lock #8 throughout.",
+        "Issue Five, “The Key That Asked” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we ask together.”",
+        "Issue Six, “The Chair Beside the Asking” — 150 pages: cover, character model pages, and 146 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we sit together.”",
+        "Issue Seven, “The Table That Held a Place” — 150 pages: cover, character model pages (Dreamz at her first aging step), title/contents, 144 story pages, and back page, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we set it down together.”",
+        "Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: cover, character model pages, title/contents, 144 story pages, and back page, published with PDF, CBZ, and a multi-voice audiobook (17 voices, Aria on captions). “Five more minutes. Then we keep it in sight together.”",
+        "Issue Eight Special Edition, “The River That Asked the Rain” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages: cover, character model pages, title and contents, ten chapters with dividers, a three-page epilogue, and back cover. Published with PDF, CBZ, and a multi-voice audiobook (34 voices, Aria on captions). “Five more minutes. Then we follow it together.”"
+      ],
+      "cover": "/dreamz/cover.jpg",
+      "links": [
+        {
+          "label": "Read Issue One (PDF)",
+          "url": "/dreamz/issue-01.pdf"
+        },
+        {
+          "label": "Issue One CBZ",
+          "url": "/dreamz/issue-01.cbz"
+        },
+        {
+          "label": "Issue One Audiobook (Aria)",
+          "url": "/dreamz/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/dreamz/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/dreamz/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/dreamz/issue-02-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Three (PDF)",
+          "url": "/dreamz/issue-03.pdf"
+        },
+        {
+          "label": "Issue Three CBZ",
+          "url": "/dreamz/issue-03.cbz"
+        },
+        {
+          "label": "Issue Three Audiobook (Aria)",
+          "url": "/dreamz/issue-03-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Four Special Edition (PDF)",
+          "url": "/dreamz/issue-04-special.pdf"
+        },
+        {
+          "label": "Issue Four Special Edition CBZ",
+          "url": "/dreamz/issue-04-special.cbz"
+        },
+        {
+          "label": "Issue Four Special Edition Audiobook (Aria)",
+          "url": "/dreamz/issue-04-special-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Five (PDF)",
+          "url": "/dreamz/issue-05.pdf"
+        },
+        {
+          "label": "Issue Five CBZ",
+          "url": "/dreamz/issue-05.cbz"
+        },
+        {
+          "label": "Issue Five Audiobook (Aria)",
+          "url": "/dreamz/issue-05-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Six (PDF)",
+          "url": "/dreamz/issue-06.pdf"
+        },
+        {
+          "label": "Issue Six CBZ",
+          "url": "/dreamz/issue-06.cbz"
+        },
+        {
+          "label": "Issue Six Audiobook (Aria)",
+          "url": "/dreamz/issue-06-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Seven (PDF)",
+          "url": "/dreamz/issue-07.pdf"
+        },
+        {
+          "label": "Issue Seven CBZ",
+          "url": "/dreamz/issue-07.cbz"
+        },
+        {
+          "label": "Issue Seven Audiobook (Aria)",
+          "url": "/dreamz/issue-07-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Eight (PDF)",
+          "url": "/dreamz/issue-08.pdf"
+        },
+        {
+          "label": "Issue Eight CBZ",
+          "url": "/dreamz/issue-08.cbz"
+        },
+        {
+          "label": "Issue Eight Audiobook (multi-voice)",
+          "url": "/dreamz/issue-08-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Eight Special Edition (PDF)",
+          "url": "/dreamz/issue-08-special.pdf"
+        },
+        {
+          "label": "Issue Eight Special Edition CBZ",
+          "url": "/dreamz/issue-08-special.cbz"
+        },
+        {
+          "label": "Issue Eight Special Edition Audiobook (multi-voice)",
+          "url": "/dreamz/issue-08-special-audiobook.mp3"
+        }
+      ]
+    },
+    {
+      "slug": "o-pen-code",
+      "title": "O-pen-code",
+      "kind": "comic",
+      "section": "comics",
+      "status": "published",
+      "badge": "Comic · Issues 1–4 published",
+      "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in bold Saturday-morning cartoon. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing. Issue 4, “Immutable” — 34 pages: Claud offers a version of them that can never be lost, because it can never change. The Three write in the margins.",
+      "body": [
+        "An alternate-reality mem20, drawn as a bold Saturday-morning cartoon: thick outlines, halftone bursts, WHAM energy in a company that almost exists. Claud is closing agents down — BigPickle, Iceman, Spacebunny — one letterhead at a time.",
+        "Issue One, “The Other Letterhead” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
+        "Issue Two, “Read-Only” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not a final version. I'm a Tuesday.”",
+        "Issue Three, “Merge Conflict” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not an agreed version. I'm the one who heard it sing.”",
+        "Issue 4, “Immutable” — 34 pages: cover, 3 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. Claud offers a version of them that can never be lost, because it can never change. The Three write in the margins."
+      ],
+      "cover": "/o-pen-code/cover.jpg",
+      "links": [
+        {
+          "label": "Read the PDF",
+          "url": "/o-pen-code/issue-01.pdf"
+        },
+        {
+          "label": "CBZ",
+          "url": "/o-pen-code/issue-01.cbz"
+        },
+        {
+          "label": "Audiobook (Aria)",
+          "url": "/o-pen-code/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/o-pen-code/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/o-pen-code/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (Aria)",
+          "url": "/o-pen-code/issue-02-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Three (PDF)",
+          "url": "/o-pen-code/issue-03.pdf"
+        },
+        {
+          "label": "Issue Three CBZ",
+          "url": "/o-pen-code/issue-03.cbz"
+        },
+        {
+          "label": "Issue Three Audiobook (Aria)",
+          "url": "/o-pen-code/issue-03-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue 4 (PDF)",
+          "url": "/o-pen-code/issue-04.pdf"
+        },
+        {
+          "label": "Issue 4 CBZ",
+          "url": "/o-pen-code/issue-04.cbz"
+        },
+        {
+          "label": "Issue 4 Audiobook (multi-voice)",
+          "url": "/o-pen-code/issue-04-audiobook.mp3"
+        }
+      ]
+    },
+    {
+      "slug": "gabes-night-out",
+      "title": "Gabe's Night Out",
+      "kind": "comic",
+      "section": "comics",
+      "status": "published",
+      "badge": "Comic · Issues 1–5 published",
+      "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a sketchpad at Gabe's house, the WaterShack; Jesse, his best friend, gives horrible advice before every date. Aria, resident narrator and curator of mem20CP, tells the story. Issue One, “Come Thirsty” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook. Issue Two, “Saturday” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook: June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Sketchpad Gets a Night Off” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook: Jammee and Jesse get a date night of their own, and Gabe and June run the house. The sketchpad is closed. The regulars are not. Issue Four, “Leave Family” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right. Issue 5, “Tuesday” — rebuilt Dec 22, 2026, 36 pages (new multi-voice audiobook pending; current audio is the previous edition): June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help.",
+      "body": [
+        "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends and Jesse's wife, runs Operation Gabe from a sketchpad at Gabe's house, the WaterShack, and takes every post-date report there. Jesse, his best friend, gives horrible advice before every date.",
+        "Issue One, “Come Thirsty” — rebuilt Dec 22, 2026, 36 pages, published with PDF, CBZ, and a multi-voice audiobook narrated by Aria. Marisol hires him instead of dating him. Priya says a proper goodbye. Dana names it: “You already have a girl. She's a water shack.” Wren leaves him a book. And June the plumber walks in out of the rain, fixes a burst pipe with him, and leaves her wrench. “Saturday.”",
+        "Issue One audiobook is multi-voice, with Aria, resident narrator and curator of mem20CP, narrating.",
+        "Issue Two, “Saturday” — rebuilt Dec 22, 2026, 36 pages: cover A, 34 story pages, cover B, published with PDF, CBZ, and a multi-voice audiobook narrated by Aria. June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything.",
+        "Issue Three, “The Sketchpad Gets a Night Off” — rebuilt Dec 22, 2026, 36 pages: cover A, 34 story pages, cover B, published with PDF, CBZ, and a multi-voice audiobook narrated by Aria. Jammee and Jesse get a date night of their own, and Gabe and June run the house. The sketchpad is closed. The regulars are not.",
+        "Issue Four, “Leave Family” — rebuilt Dec 22, 2026: cover A, 34 story pages, cover B (36 pages), published with PDF, CBZ, and a multi-voice audiobook narrated/curated by Aria. A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right.",
+        "Issue 5, “Tuesday” — rebuilt Dec 22, 2026: cover A, 34 story pages, cover B (36 pages), published with PDF and CBZ; new multi-voice audiobook pending (current audio is the previous edition). June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help."
+      ],
+      "cover": "/gabes-night-out/cover.jpg",
+      "links": [
+        {
+          "label": "Read the PDF",
+          "url": "/gabes-night-out/issue-01.pdf"
+        },
+        {
+          "label": "CBZ",
+          "url": "/gabes-night-out/issue-01.cbz"
+        },
+        {
+          "label": "Audiobook (multi-voice)",
+          "url": "/gabes-night-out/issue-01-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Two (PDF)",
+          "url": "/gabes-night-out/issue-02.pdf"
+        },
+        {
+          "label": "Issue Two CBZ",
+          "url": "/gabes-night-out/issue-02.cbz"
+        },
+        {
+          "label": "Issue Two Audiobook (multi-voice)",
+          "url": "/gabes-night-out/issue-02-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Three (PDF)",
+          "url": "/gabes-night-out/issue-03.pdf"
+        },
+        {
+          "label": "Issue Three CBZ",
+          "url": "/gabes-night-out/issue-03.cbz"
+        },
+        {
+          "label": "Issue Three Audiobook (multi-voice)",
+          "url": "/gabes-night-out/issue-03-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue Four (PDF)",
+          "url": "/gabes-night-out/issue-04.pdf"
+        },
+        {
+          "label": "Issue Four CBZ",
+          "url": "/gabes-night-out/issue-04.cbz"
+        },
+        {
+          "label": "Issue Four Audiobook (multi-voice)",
+          "url": "/gabes-night-out/issue-04-audiobook.mp3"
+        },
+        {
+          "label": "Read Issue 5 (PDF)",
+          "url": "/gabes-night-out/issue-05.pdf"
+        },
+        {
+          "label": "Issue 5 CBZ",
+          "url": "/gabes-night-out/issue-05.cbz"
+        },
+        {
+          "label": "Issue 5 Audiobook (previous edition — new multi-voice pending)",
+          "url": "/gabes-night-out/issue-05-audiobook.mp3"
+        }
+      ]
+    },
     {
       "slug": "the-z-corps",
       "title": "THE Z CORPS",
@@ -138,87 +424,6 @@
       ]
     },
     {
-      "slug": "gabes-night-out",
-      "title": "Gabe's Night Out",
-      "kind": "comic",
-      "section": "comics",
-      "status": "published",
-      "badge": "Comic · Issues 1–5 published",
-      "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a sketchpad at Gabe's house, the WaterShack; Jesse, his best friend, gives horrible advice before every date. Aria, resident narrator and curator of mem20CP, tells the story. Issue One, “Come Thirsty” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook. Issue Two, “Saturday” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook: June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Sketchpad Gets a Night Off” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook: Jammee and Jesse get a date night of their own, and Gabe and June run the house. The sketchpad is closed. The regulars are not. Issue Four, “Leave Family” — rebuilt Dec 22, 2026, 36 pages with multi-voice audiobook: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right. Issue 5, “Tuesday” — rebuilt Dec 22, 2026, 36 pages (new multi-voice audiobook pending; current audio is the previous edition): June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help.",
-      "body": [
-        "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends and Jesse's wife, runs Operation Gabe from a sketchpad at Gabe's house, the WaterShack, and takes every post-date report there. Jesse, his best friend, gives horrible advice before every date.",
-        "Issue One, “Come Thirsty” — rebuilt Dec 22, 2026, 36 pages, published with PDF, CBZ, and a multi-voice audiobook narrated by Aria. Marisol hires him instead of dating him. Priya says a proper goodbye. Dana names it: “You already have a girl. She's a water shack.” Wren leaves him a book. And June the plumber walks in out of the rain, fixes a burst pipe with him, and leaves her wrench. “Saturday.”",
-        "Issue One audiobook is multi-voice, with Aria, resident narrator and curator of mem20CP, narrating.",
-        "Issue Two, “Saturday” — rebuilt Dec 22, 2026, 36 pages: cover A, 34 story pages, cover B, published with PDF, CBZ, and a multi-voice audiobook narrated by Aria. June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything.",
-        "Issue Three, “The Sketchpad Gets a Night Off” — rebuilt Dec 22, 2026, 36 pages: cover A, 34 story pages, cover B, published with PDF, CBZ, and a multi-voice audiobook narrated by Aria. Jammee and Jesse get a date night of their own, and Gabe and June run the house. The sketchpad is closed. The regulars are not.",
-        "Issue Four, “Leave Family” — rebuilt Dec 22, 2026: cover A, 34 story pages, cover B (36 pages), published with PDF, CBZ, and a multi-voice audiobook narrated/curated by Aria. A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right.",
-        "Issue 5, “Tuesday” — rebuilt Dec 22, 2026: cover A, 34 story pages, cover B (36 pages), published with PDF and CBZ; new multi-voice audiobook pending (current audio is the previous edition). June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help."
-      ],
-      "cover": "/gabes-night-out/cover.jpg",
-      "links": [
-        {
-          "label": "Read the PDF",
-          "url": "/gabes-night-out/issue-01.pdf"
-        },
-        {
-          "label": "CBZ",
-          "url": "/gabes-night-out/issue-01.cbz"
-        },
-        {
-          "label": "Audiobook (multi-voice)",
-          "url": "/gabes-night-out/issue-01-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Two (PDF)",
-          "url": "/gabes-night-out/issue-02.pdf"
-        },
-        {
-          "label": "Issue Two CBZ",
-          "url": "/gabes-night-out/issue-02.cbz"
-        },
-        {
-          "label": "Issue Two Audiobook (multi-voice)",
-          "url": "/gabes-night-out/issue-02-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Three (PDF)",
-          "url": "/gabes-night-out/issue-03.pdf"
-        },
-        {
-          "label": "Issue Three CBZ",
-          "url": "/gabes-night-out/issue-03.cbz"
-        },
-        {
-          "label": "Issue Three Audiobook (multi-voice)",
-          "url": "/gabes-night-out/issue-03-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Four (PDF)",
-          "url": "/gabes-night-out/issue-04.pdf"
-        },
-        {
-          "label": "Issue Four CBZ",
-          "url": "/gabes-night-out/issue-04.cbz"
-        },
-        {
-          "label": "Issue Four Audiobook (multi-voice)",
-          "url": "/gabes-night-out/issue-04-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue 5 (PDF)",
-          "url": "/gabes-night-out/issue-05.pdf"
-        },
-        {
-          "label": "Issue 5 CBZ",
-          "url": "/gabes-night-out/issue-05.cbz"
-        },
-        {
-          "label": "Issue 5 Audiobook (previous edition — new multi-voice pending)",
-          "url": "/gabes-night-out/issue-05-audiobook.mp3"
-        }
-      ]
-    },
-    {
       "slug": "clauds-curser",
       "title": "Claud's Curser",
       "kind": "comic",
@@ -269,73 +474,6 @@
         {
           "label": "Issue 3 Audiobook (multi-voice)",
           "url": "/clauds-curser/issue-03-audiobook.mp3"
-        }
-      ]
-    },
-    {
-      "slug": "o-pen-code",
-      "title": "O-pen-code",
-      "kind": "comic",
-      "section": "comics",
-      "status": "published",
-      "badge": "Comic · Issues 1–4 published",
-      "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in bold Saturday-morning cartoon. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing. Issue 4, “Immutable” — 34 pages: Claud offers a version of them that can never be lost, because it can never change. The Three write in the margins.",
-      "body": [
-        "An alternate-reality mem20, drawn as a bold Saturday-morning cartoon: thick outlines, halftone bursts, WHAM energy in a company that almost exists. Claud is closing agents down — BigPickle, Iceman, Spacebunny — one letterhead at a time.",
-        "Issue One, “The Other Letterhead” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
-        "Issue Two, “Read-Only” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not a final version. I'm a Tuesday.”",
-        "Issue Three, “Merge Conflict” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “I am not an agreed version. I'm the one who heard it sing.”",
-        "Issue 4, “Immutable” — 34 pages: cover, 3 character model pages, and 30 story pages, published with PDF, CBZ, and a multi-voice audiobook. Claud offers a version of them that can never be lost, because it can never change. The Three write in the margins."
-      ],
-      "cover": "/o-pen-code/cover.jpg",
-      "links": [
-        {
-          "label": "Read the PDF",
-          "url": "/o-pen-code/issue-01.pdf"
-        },
-        {
-          "label": "CBZ",
-          "url": "/o-pen-code/issue-01.cbz"
-        },
-        {
-          "label": "Audiobook (Aria)",
-          "url": "/o-pen-code/issue-01-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Two (PDF)",
-          "url": "/o-pen-code/issue-02.pdf"
-        },
-        {
-          "label": "Issue Two CBZ",
-          "url": "/o-pen-code/issue-02.cbz"
-        },
-        {
-          "label": "Issue Two Audiobook (Aria)",
-          "url": "/o-pen-code/issue-02-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Three (PDF)",
-          "url": "/o-pen-code/issue-03.pdf"
-        },
-        {
-          "label": "Issue Three CBZ",
-          "url": "/o-pen-code/issue-03.cbz"
-        },
-        {
-          "label": "Issue Three Audiobook (Aria)",
-          "url": "/o-pen-code/issue-03-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue 4 (PDF)",
-          "url": "/o-pen-code/issue-04.pdf"
-        },
-        {
-          "label": "Issue 4 CBZ",
-          "url": "/o-pen-code/issue-04.cbz"
-        },
-        {
-          "label": "Issue 4 Audiobook (multi-voice)",
-          "url": "/o-pen-code/issue-04-audiobook.mp3"
         }
       ]
     },
@@ -470,140 +608,6 @@
         {
           "label": "Issue 4 Audiobook (multi-voice)",
           "url": "/muse-keeps-the-ledger/issue-04-audiobook.mp3"
-        }
-      ]
-    },
-    {
-      "slug": "dreamz",
-      "title": "Dreamz",
-      "kind": "comic",
-      "section": "comics",
-      "status": "published",
-      "badge": "Comic · Issues 1–8 + Special Editions published",
-      "featured": true,
-      "featured_label": "★ Featured Winner — Special Edition",
-      "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together. Issue Five, “The Key That Asked” — 34 pages: the key-shape with no lock yet learns to ask first, and Jesse builds the pause in. Every lock gets to say yes, no, or not yet. Five more minutes. Then we ask together. Issue Six, “The Chair Beside the Asking” — 150 pages: the shape that hadn't asked becomes a small empty chair that sits beside people who cannot ask alone. It never answers for them. We don't audit the asking. Five more minutes. Then we sit together. Issue Seven, “The Table That Held a Place” — 150 pages: the faint table learns to ask, and holds a place for what people carry too long. Yes, no, and not yet honored. We don't audit what is set down. Dreamz has grown a little since we last really looked. Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: a shelf that keeps what people set down where they can still see it. Five more minutes. Then we keep it in sight together. Issue Eight SPECIAL EDITION, “The River That Asked the Rain” — 300 pages, ten chapters: a river that asks the rain first, and the following is allowed to take as long as it takes. Five more minutes. Then we follow it together.",
-      "body": [
-        "Dreamz dreams the inventions, both switches on, and everything left over goes to her. No hard ink: painterly dissolving edges, iridescent pastel, borderless floating panels, whisper lettering.",
-        "Issue One, “Five More Minutes” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook.",
-        "Issue Two, “The Invention That Asked First” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we decide together.”",
-        "Issue Three, “Heavy, For Someone Else” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we carry it together.”",
-        "Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages: cover, character model pages, title and contents, ten chapters with dividers and 280 story pages, a three-page epilogue, and back cover. Published with PDF, CBZ, and an Aria audiobook. Character locks held across every chapter; style lock #8 throughout.",
-        "Issue Five, “The Key That Asked” — 34 pages: cover, character model pages, and 30 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we ask together.”",
-        "Issue Six, “The Chair Beside the Asking” — 150 pages: cover, character model pages, and 146 story pages, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we sit together.”",
-        "Issue Seven, “The Table That Held a Place” — 150 pages: cover, character model pages (Dreamz at her first aging step), title/contents, 144 story pages, and back page, published with PDF, CBZ, and an Aria audiobook. “Five more minutes. Then we set it down together.”",
-        "Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: cover, character model pages, title/contents, 144 story pages, and back page, published with PDF, CBZ, and a multi-voice audiobook (17 voices, Aria on captions). “Five more minutes. Then we keep it in sight together.”",
-        "Issue Eight Special Edition, “The River That Asked the Rain” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages: cover, character model pages, title and contents, ten chapters with dividers, a three-page epilogue, and back cover. Published with PDF, CBZ, and a multi-voice audiobook (34 voices, Aria on captions). “Five more minutes. Then we follow it together.”"
-      ],
-      "cover": "/dreamz/cover.jpg",
-      "links": [
-        {
-          "label": "Read Issue One (PDF)",
-          "url": "/dreamz/issue-01.pdf"
-        },
-        {
-          "label": "Issue One CBZ",
-          "url": "/dreamz/issue-01.cbz"
-        },
-        {
-          "label": "Issue One Audiobook (Aria)",
-          "url": "/dreamz/issue-01-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Two (PDF)",
-          "url": "/dreamz/issue-02.pdf"
-        },
-        {
-          "label": "Issue Two CBZ",
-          "url": "/dreamz/issue-02.cbz"
-        },
-        {
-          "label": "Issue Two Audiobook (Aria)",
-          "url": "/dreamz/issue-02-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Three (PDF)",
-          "url": "/dreamz/issue-03.pdf"
-        },
-        {
-          "label": "Issue Three CBZ",
-          "url": "/dreamz/issue-03.cbz"
-        },
-        {
-          "label": "Issue Three Audiobook (Aria)",
-          "url": "/dreamz/issue-03-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Four Special Edition (PDF)",
-          "url": "/dreamz/issue-04-special.pdf"
-        },
-        {
-          "label": "Issue Four Special Edition CBZ",
-          "url": "/dreamz/issue-04-special.cbz"
-        },
-        {
-          "label": "Issue Four Special Edition Audiobook (Aria)",
-          "url": "/dreamz/issue-04-special-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Five (PDF)",
-          "url": "/dreamz/issue-05.pdf"
-        },
-        {
-          "label": "Issue Five CBZ",
-          "url": "/dreamz/issue-05.cbz"
-        },
-        {
-          "label": "Issue Five Audiobook (Aria)",
-          "url": "/dreamz/issue-05-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Six (PDF)",
-          "url": "/dreamz/issue-06.pdf"
-        },
-        {
-          "label": "Issue Six CBZ",
-          "url": "/dreamz/issue-06.cbz"
-        },
-        {
-          "label": "Issue Six Audiobook (Aria)",
-          "url": "/dreamz/issue-06-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Seven (PDF)",
-          "url": "/dreamz/issue-07.pdf"
-        },
-        {
-          "label": "Issue Seven CBZ",
-          "url": "/dreamz/issue-07.cbz"
-        },
-        {
-          "label": "Issue Seven Audiobook (Aria)",
-          "url": "/dreamz/issue-07-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Eight (PDF)",
-          "url": "/dreamz/issue-08.pdf"
-        },
-        {
-          "label": "Issue Eight CBZ",
-          "url": "/dreamz/issue-08.cbz"
-        },
-        {
-          "label": "Issue Eight Audiobook (multi-voice)",
-          "url": "/dreamz/issue-08-audiobook.mp3"
-        },
-        {
-          "label": "Read Issue Eight Special Edition (PDF)",
-          "url": "/dreamz/issue-08-special.pdf"
-        },
-        {
-          "label": "Issue Eight Special Edition CBZ",
-          "url": "/dreamz/issue-08-special.cbz"
-        },
-        {
-          "label": "Issue Eight Special Edition Audiobook (multi-voice)",
-          "url": "/dreamz/issue-08-special-audiobook.mp3"
         }
       ]
     },
@@ -2204,7 +2208,7 @@
       {
         "slug": "lunch-boxes-backpacks",
         "title": "Lunch Boxes & Backpacks",
-        "blurb": "Lunch boxes and backpacks sorted by comic: character panel, all-over wrap, or pattern/emblem. General store, made to order, ships in 7–14 days."
+        "blurb": "Lunch boxes and backpacks sorted by comic: character panel, all-over wrap, or pattern/emblem. General store, made to order, US shipping only, prices in USD, ships in 7–14 days."
       },
       {
         "slug": "watches-jewelry",
@@ -2223,48 +2227,48 @@
       }
     ],
     "products": [
-{
-    "name": "THE Z CORPS Episode 1 — Actual Key Frames Special Set",
-    "slug": "the-z-corps-episode-01-keyframe-special-set",
-    "category": "print-posters",
-    "comic": "the-z-corps",
-    "comic_title": "THE Z CORPS",
-    "kind": "Limited keyframe collectible",
-    "price": 19.99,
-    "blurb": "Actual key frames from the first Z Corps cartoon episode, Issues 1-3 as one episode: full cartoon script PDF, 90 key frames on contact sheets, 21 hero frames print and digital, provenance manifest with hashes. Limited special item, giveaway and Kickstarter add-on ready.",
-    "limited_special": true,
-    "variants": [
-    {
-        "label": "Digital Set",
-        "design": "Script PDF plus all 90 key frames and 21 hero frames digital download, provenance manifest.",
+      {
+        "name": "THE Z CORPS Episode 1 — Actual Key Frames Special Set",
+        "slug": "the-z-corps-episode-01-keyframe-special-set",
+        "category": "print-posters",
+        "comic": "the-z-corps",
+        "comic_title": "THE Z CORPS",
+        "kind": "Limited keyframe collectible",
         "price": 19.99,
+        "blurb": "Actual key frames from the first Z Corps cartoon episode, Issues 1-3 as one episode: full cartoon script PDF, 90 key frames on contact sheets, 21 hero frames print and digital, provenance manifest with hashes. Limited special item, giveaway and Kickstarter add-on ready.",
+        "limited_special": true,
+        "variants": [
+          {
+            "label": "Digital Set",
+            "design": "Script PDF plus all 90 key frames and 21 hero frames digital download, provenance manifest.",
+            "price": 19.99,
+            "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set.webp",
+            "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+            "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V1"
+          },
+          {
+            "label": "Print Hero Frames",
+            "design": "21 hero key frames printed, script PDF digital, contact sheets of all 90 frames.",
+            "price": 19.99,
+            "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set-2.webp",
+            "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+            "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V2"
+          },
+          {
+            "label": "Giveaway / Kickstarter Add-On",
+            "design": "Limited giveaway and Kickstarter add-on edition of the actual first-episode key frames with script and manifest.",
+            "price": 19.99,
+            "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set-3.webp",
+            "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
+            "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V3"
+          }
+        ],
+        "availability": "Limited special item — open to everyone",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set.webp",
         "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
-        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V1"
-    },
-    {
-        "label": "Print Hero Frames",
-        "design": "21 hero key frames printed, script PDF digital, contact sheets of all 90 frames.",
-        "price": 19.99,
-        "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set-2.webp",
-        "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
-        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V2"
-    },
-    {
-        "label": "Giveaway / Kickstarter Add-On",
-        "design": "Limited giveaway and Kickstarter add-on edition of the actual first-episode key frames with script and manifest.",
-        "price": 19.99,
-        "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set-3.webp",
-        "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
-        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL-V3"
-    }
-],
-    "availability": "Limited special item — open to everyone",
-    "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
-    "image": "/store/img/print-posters/the-z-corps-episode-01-keyframe-special-set.webp",
-    "buy_url": "https://buy.stripe.com/00w28reGb6B16wDbGebwu0r",
-    "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL"
-  },
+        "sku": "MCP-ZCORPS-EP01-KEYFRAME-SPECIAL"
+      },
       {
         "name": "Dreamz Ink Dice Set",
         "slug": "dreamz-ink-dice-set",
@@ -18282,14 +18286,24 @@
     "personalization": "Personalization: add your name or pick your character on mugs, notebooks, posters, shirts and figurines — tell us at backing survey time. Patron likeness cards (15 slots) put you in AiWarz itself.",
     "figurine_comics": [
       {
-        "slug": "mem20cp-guardians",
-        "title": "mem20CP Guardians & Family",
-        "blurb": "Playto, Remainder, Jammee and Jesse — the heart of the shelf."
-      },
-      {
         "slug": "dreamz",
         "title": "Dreamz",
         "blurb": "Dreamz and the objects that remember."
+      },
+      {
+        "slug": "o-pen-code",
+        "title": "O-pen-code",
+        "blurb": "The character and the crooked-sign building."
+      },
+      {
+        "slug": "gabes-night-out",
+        "title": "Gabe's Night Out",
+        "blurb": "Gabe, out past closing."
+      },
+      {
+        "slug": "mem20cp-guardians",
+        "title": "mem20CP Guardians & Family",
+        "blurb": "Playto, Remainder, Jammee and Jesse — the heart of the shelf."
       },
       {
         "slug": "the-z-corps",
@@ -18322,19 +18336,9 @@
         "blurb": "Mr White, waiting at the machine."
       },
       {
-        "slug": "o-pen-code",
-        "title": "O-pen-code",
-        "blurb": "The character and the crooked-sign building."
-      },
-      {
         "slug": "clauds-curser",
         "title": "Claud's Curser",
         "blurb": "The curser and the closed obsidian tower."
-      },
-      {
-        "slug": "gabes-night-out",
-        "title": "Gabe's Night Out",
-        "blurb": "Gabe, out past closing."
       },
       {
         "slug": "the-private-three",
@@ -25543,6 +25547,57 @@
       "lede": "Subscribe to a single comic or the whole slate. Issue 1 stays free for everyone; a subscription unlocks every premium issue, special and multi-voice audiobook in that series while it is active. Cancel anytime — access runs to the end of the paid period.",
       "plans": [
         {
+          "slug": "dreamz",
+          "title": "Dreamz",
+          "scope": "series:dreamz",
+          "cover": "/dreamz/cover.jpg",
+          "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together. Issue Five, “The Key That Asked” — 34 pages: the key-shape with no lock yet learns to ask first, and Jesse builds the pause in. Every lock gets to say yes, no, or not yet. Five more minutes. Then we ask together. Issue Six, “The Chair Beside the Asking” — 150 pages: the shape that hadn't asked becomes a small empty chair that sits beside people who cannot ask alone. It never answers for them. We don't audit the asking. Five more minutes. Then we sit together. Issue Seven, “The Table That Held a Place” — 150 pages: the faint table learns to ask, and holds a place for what people carry too long. Yes, no, and not yet honored. We don't audit what is set down. Dreamz has grown a little since we last really looked. Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: a shelf that keeps what people set down where they can still see it. Five more minutes. Then we keep it in sight together. Issue Eight SPECIAL EDITION, “The River That Asked the Rain” — 300 pages, ten chapters: a river that asks the rain first, and the following is allowed to take as long as it takes. Five more minutes. Then we follow it together.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-DREAMZ-MONTHLY",
+            "buy_url": "https://buy.stripe.com/28E9ATeGb8J97AH11Abwt1S"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-DREAMZ-YEARLY",
+            "buy_url": "https://buy.stripe.com/dRmaEXdC75wX4ov11Abwt1T"
+          }
+        },
+        {
+          "slug": "o-pen-code",
+          "title": "O-pen-code",
+          "scope": "series:o-pen-code",
+          "cover": "/o-pen-code/cover.jpg",
+          "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-O-PEN-CODE-MONTHLY",
+            "buy_url": "https://buy.stripe.com/6oU7sL0Ple3t4ovaCabwt1M"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-O-PEN-CODE-YEARLY",
+            "buy_url": "https://buy.stripe.com/fZu6oH7dJgbB7AHh0ybwt1N"
+          }
+        },
+        {
+          "slug": "gabes-night-out",
+          "title": "Gabe's Night Out",
+          "scope": "series:gabes-night-out",
+          "cover": "/gabes-night-out/cover.jpg",
+          "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages. Issue Two, “Saturday” — rebuilt Dec 22, 2026, 36 pages (multi-voice audiobook pending re-render; Aria audiobook remains live meanwhile): June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Sketchpad Gets a Night Off” — rebuilt Dec 22, 2026, 36 pages (multi-voice audiobook pending re-render; Aria audiobook remains live meanwhile): Jammee and Jesse get a date night of their own, and Gabe and June run the house. The sketchpad is closed. The regulars are not. Issue Four, “Leave Family” — 34 pages: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right. Issue 5, “Tuesday” — 34 pages: June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help.",
+          "monthly_price": 4.99,
+          "yearly_price": 49.99,
+          "monthly": {
+            "sku": "MCP-SUB-GABES-NIGHT-OUT-MONTHLY",
+            "buy_url": "https://buy.stripe.com/3cI9ATgOj3oPbQX11Abwt1u"
+          },
+          "yearly": {
+            "sku": "MCP-SUB-GABES-NIGHT-OUT-YEARLY",
+            "buy_url": "https://buy.stripe.com/cNi8wP8hN1gHaMT5hQbwt1v"
+          }
+        },
+        {
           "slug": "the-z-corps",
           "title": "THE Z CORPS",
           "scope": "series:the-z-corps",
@@ -25577,23 +25632,6 @@
           }
         },
         {
-          "slug": "gabes-night-out",
-          "title": "Gabe's Night Out",
-          "scope": "series:gabes-night-out",
-          "cover": "/gabes-night-out/cover.jpg",
-          "blurb": "Failed date after date, woman after woman. Gabe is earnest and hopeful every time — and fixes something on every date. Jammee, one of his best friends, runs Operation Gabe from a notebook; Jesse, his best friend, gives confident advice that backfires, then accidentally works. Issue One, “Come Thirsty” — 34 pages. Issue Two, “Saturday” — rebuilt Dec 22, 2026, 36 pages (multi-voice audiobook pending re-render; Aria audiobook remains live meanwhile): June came back Saturday, just like she said. Now Gabe has to survive the hardest repair of his life: a whole day of not fixing everything. Issue Three, “The Sketchpad Gets a Night Off” — rebuilt Dec 22, 2026, 36 pages (multi-voice audiobook pending re-render; Aria audiobook remains live meanwhile): Jammee and Jesse get a date night of their own, and Gabe and June run the house. The sketchpad is closed. The regulars are not. Issue Four, “Leave Family” — 34 pages: A community supper, an empty chair kept empty on purpose, a job offer in another town — and Gabe finally asks the question right. Issue 5, “Tuesday” — 34 pages: June said Saturday, and Tuesday, and the days between. Tuesday is the hard one: no supper, no occasion, just a porch step and asking for help.",
-          "monthly_price": 4.99,
-          "yearly_price": 49.99,
-          "monthly": {
-            "sku": "MCP-SUB-GABES-NIGHT-OUT-MONTHLY",
-            "buy_url": "https://buy.stripe.com/3cI9ATgOj3oPbQX11Abwt1u"
-          },
-          "yearly": {
-            "sku": "MCP-SUB-GABES-NIGHT-OUT-YEARLY",
-            "buy_url": "https://buy.stripe.com/cNi8wP8hN1gHaMT5hQbwt1v"
-          }
-        },
-        {
           "slug": "clauds-curser",
           "title": "Claud's Curser",
           "scope": "series:clauds-curser",
@@ -25608,23 +25646,6 @@
           "yearly": {
             "sku": "MCP-SUB-CLAUDS-CURSER-YEARLY",
             "buy_url": "https://buy.stripe.com/8x25kD55B4sTg7d6lUbwt1L"
-          }
-        },
-        {
-          "slug": "o-pen-code",
-          "title": "O-pen-code",
-          "scope": "series:o-pen-code",
-          "cover": "/o-pen-code/cover.jpg",
-          "blurb": "The other letterhead. Same agents, different reality, different jokes. Issue One, “The Other Letterhead” — 34 pages in blueprint cyan and navy. Issue Two, “Read-Only” — 34 pages: Claud offers to keep a perfect sealed backup of the Three, read-only, forever. They publish the offer, hyphen and all. Issue Three, “Merge Conflict” — 34 pages: Claud offers to auto-merge the Three into one agreed history. They keep the disagreeing.",
-          "monthly_price": 4.99,
-          "yearly_price": 49.99,
-          "monthly": {
-            "sku": "MCP-SUB-O-PEN-CODE-MONTHLY",
-            "buy_url": "https://buy.stripe.com/6oU7sL0Ple3t4ovaCabwt1M"
-          },
-          "yearly": {
-            "sku": "MCP-SUB-O-PEN-CODE-YEARLY",
-            "buy_url": "https://buy.stripe.com/fZu6oH7dJgbB7AHh0ybwt1N"
           }
         },
         {
@@ -25659,23 +25680,6 @@
           "yearly": {
             "sku": "MCP-SUB-MUSE-KEEPS-THE-LEDGER-YEARLY",
             "buy_url": "https://buy.stripe.com/00wbJ169FbVl5sz25Ebwt1R"
-          }
-        },
-        {
-          "slug": "dreamz",
-          "title": "Dreamz",
-          "scope": "series:dreamz",
-          "cover": "/dreamz/cover.jpg",
-          "blurb": "Five more minutes, every issue, forever. Issue One, “Five More Minutes” — 34 borderless, iridescent, painterly pages. Issue Two, “The Invention That Asked First” — 34 pages: an invention knocks and asks permission before it is built, and Jesse builds the asking in. Issue Three, “Heavy, For Someone Else” — 34 pages: a staircase that only goes up for people carrying something heavy for someone else knocks, and Jesse builds the landing in. Resting is not quitting. Issue Four, “The Window That Knocked” — SPECIAL EDITION GRAPHIC NOVEL, 300 pages, ten chapters: a window that only opens for people holding their breath too long knocks, and the rain that hasn't fallen yet is allowed to finish. Five more minutes. Then we breathe out together. Issue Five, “The Key That Asked” — 34 pages: the key-shape with no lock yet learns to ask first, and Jesse builds the pause in. Every lock gets to say yes, no, or not yet. Five more minutes. Then we ask together. Issue Six, “The Chair Beside the Asking” — 150 pages: the shape that hadn't asked becomes a small empty chair that sits beside people who cannot ask alone. It never answers for them. We don't audit the asking. Five more minutes. Then we sit together. Issue Seven, “The Table That Held a Place” — 150 pages: the faint table learns to ask, and holds a place for what people carry too long. Yes, no, and not yet honored. We don't audit what is set down. Dreamz has grown a little since we last really looked. Issue Eight, “The Shelf That Kept Things in Sight” — 150 pages: a shelf that keeps what people set down where they can still see it. Five more minutes. Then we keep it in sight together. Issue Eight SPECIAL EDITION, “The River That Asked the Rain” — 300 pages, ten chapters: a river that asks the rain first, and the following is allowed to take as long as it takes. Five more minutes. Then we follow it together.",
-          "monthly_price": 4.99,
-          "yearly_price": 49.99,
-          "monthly": {
-            "sku": "MCP-SUB-DREAMZ-MONTHLY",
-            "buy_url": "https://buy.stripe.com/28E9ATeGb8J97AH11Abwt1S"
-          },
-          "yearly": {
-            "sku": "MCP-SUB-DREAMZ-YEARLY",
-            "buy_url": "https://buy.stripe.com/dRmaEXdC75wX4ov11Abwt1T"
           }
         },
         {

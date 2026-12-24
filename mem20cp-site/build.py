@@ -571,8 +571,11 @@ def render_christmas(cat):
         f'<span class="badge">Christmas Top 3 · Coming soon</span>'
         f'<h3><a href="/store/figurines/{f["comic"]}/{f["slug"]}/">'
         f'{esc(f["name"])}</a></h3><p>{esc(f["blurb"])}</p>'
-        f'<p class="note">No price yet — Jesse sets it. US shipping only, '
-        f'prices in USD when it opens.</p></div>' for f in specials)
+        f'<p class="note">'
+        + (f'${f["price"]:.2f} USD · ' if f.get("price") is not None else '')
+        + f'coming soon. US shipping only, prices in USD, made to order — '
+        f'physical pieces arrive after Christmas.</p></div>'
+        for f in specials)
     aiwarz_specials = [p for p in cat["store"]["products"]
                        if p.get("coming_soon")]
     special_cards += chr(10).join(
@@ -581,12 +584,15 @@ def render_christmas(cat):
         f'<span class="badge">AiWarz special · Coming soon</span>'
         f'<h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">'
         f'{esc(p["name"])}</a></h3><p>{esc(p["blurb"])}</p>'
-        f'<p class="note">No price yet — Jesse sets it. US shipping only, '
-        f'prices in USD when it opens.</p></div>' for p in aiwarz_specials)
+        f'<p class="note">'
+        + (f'${p["price"]:.2f} USD · ' if p.get("price") is not None else '')
+        + f'coming soon. US shipping only, prices in USD, made to order — '
+        f'physical pieces arrive after Christmas.</p></div>'
+        for p in aiwarz_specials)
     specials_html = (f'    <h2>Christmas collectibles — coming soon</h2>'
                      f'<p class="sec-lede">The Christmas Top 3 figurines and '
-                     f'the Gabe zombie AiWarz special, listed now with no '
-                     f'price until Jesse sets one.</p>'
+                     f'the Gabe zombie AiWarz special — priced in USD, '
+                     f'US shipping only, opening soon.</p>'
                      f'<div class="grid">{special_cards}</div>'
                      if special_cards else "")
     body = f"""
@@ -1791,7 +1797,9 @@ def render_store_product(cat, category, p):
 
 def fig_card(f):
     price = f.get("set_price", 13.99)
-    label = ('Coming soon — no price yet' if f.get("coming_soon") else
+    label = ((f'${f["price"]:.2f} USD · coming soon'
+              if f.get("price") is not None else 'Coming soon')
+             if f.get("coming_soon") else
              f'${price:.2f} for all {f["set_size"]}' if "set_price" in f
              else f'from ${price:.2f}')
     return (f'      <a class="card" data-search="{esc((f["name"]+" "+f["comic_title"]).lower())}" '
@@ -1816,9 +1824,10 @@ def render_figurines_index(cat):
     coming_html = ""
     if coming:
         coming_html = ('    <h3>Christmas Top 3 — coming soon</h3>'
-                       '<p class="sec-lede">Listed now, no price until '
-                       'Jesse sets one. US shipping only, prices in USD '
-                       'when they open.</p><div class="fig-grid">'
+                       '<p class="sec-lede">Priced in USD, US shipping '
+                       'only, made to order — opening soon, physical '
+                       'pieces arrive after Christmas.</p>'
+                       '<div class="fig-grid">'
                        + chr(10).join(fig_card(f) for f in coming) + '</div>')
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
@@ -1875,7 +1884,7 @@ def render_figurine(cat, f):
         <h2>{esc(f["name"])}</h2>
         <p class="sec-lede">{esc(f["blurb"])}</p>
         <p><b>Height:</b> {height_label(f)} tall</p>
-        <div class="price">Coming soon — no price yet</div>
+        <div class="price">{f'${f["price"]:.2f} USD · coming soon' if f.get("price") is not None else 'Coming soon'}</div>
         <p class="avail">{esc(availability_txt(f["availability"]))}</p>
         <p><a class="btn" href="/christmas/">The Christmas Slate →</a>
         <a class="btn ghost" href="{esc(f["url"])}" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></p>
@@ -2249,8 +2258,8 @@ def validate(cat):
             elif p.get("coming_soon"):
                 if not 1 <= len(p.get("variants", [])) <= 3:
                     problems.append(f'coming-soon product needs 1-3 variants: {p["name"]}')
-                if p.get("price") is not None or p.get("buy_url"):
-                    problems.append(f'coming-soon product must carry no price/buy button: {p["name"]}')
+                if p.get("buy_url"):
+                    problems.append(f'coming-soon product must carry no buy button until checkout opens: {p["name"]}')
             elif len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
             for v in p.get("variants", []):
@@ -2288,9 +2297,10 @@ def validate(cat):
     for f in figs:
         if f.get("coming_soon"):
             # Christmas Top 3 (Jesse Dec 24, 2026): listed coming soon,
-            # no price/poses/buy buttons invented before Jesse sets them.
+            # price is Jesse-set in the catalog; no poses/buy buttons
+            # invented before checkout opens.
             if f.get("buy_urls") or f.get("set_price") is not None:
-                problems.append(f'coming-soon figurine must carry no price/buy button: {f["name"]}')
+                problems.append(f'coming-soon figurine must carry no buy button until checkout opens: {f["name"]}')
         else:
             if set(f.get("poses", {})) != {"a", "b", "c"}:
                 problems.append(f'figurine missing pose variants: {f["name"]}')
@@ -2372,11 +2382,11 @@ def validate(cat):
             HERE, p["image"].lstrip("/")), "rb").read()).hexdigest(), None) \
             if p.get("image") and os.path.isfile(os.path.join(HERE, p["image"].lstrip("/"))) \
             and os.path.getsize(os.path.join(HERE, p["image"].lstrip("/"))) else None
-        if (p.get("price") or 0) > 0 and not p.get("buy_url"):
+        if (p.get("price") or 0) > 0 and not p.get("buy_url") and not p.get("coming_soon"):
             problems.append(f"missing buy button: {p['name']}")
         for v in p.get("variants", []):
             check_photo(f'{p["name"]} / {v["label"]}', v.get("image"), p["slug"])
-            if (v.get("price") or 0) > 0 and not v.get("buy_url"):
+            if (v.get("price") or 0) > 0 and not v.get("buy_url") and not p.get("coming_soon"):
                 problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
     for f in figs:
         if f.get("coming_soon"):

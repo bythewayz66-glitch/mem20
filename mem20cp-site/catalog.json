@@ -2235,7 +2235,7 @@
         "comic": "gabe-night-out",
         "comic_title": "Gabe Night Out",
         "kind": "AiWarz special set",
-        "price": null,
+        "price": 64.99,
         "blurb": "Christmas at the WaterShack, and Gabe got the zombie makeover. Jammee keeps the sketchpad, June barricades the counter, Playto guards the kept chair, and zombie La Jara shuffles past the frosty windows. A Gabe's Night Out special for AiWarz — cards plus the real dice: 2 Ink d6, 1 Sigil d20, 1 Horde d8. Made for Gabe's birthday week (Dec 29) and Christmas at the shack. The zombie makeover lives in AiWarz only — Gabe's Night Out itself stays zombie-free.",
         "limited_special": true,
         "coming_soon": true,
@@ -2243,12 +2243,12 @@
           {
             "label": "Zombie Makeover Special Set",
             "design": "Special box with hero and WaterShack safehouse cards, plus 2 Ink d6, 1 Sigil d20 and 1 Horde d8. Final contents locked before it opens.",
-            "price": null,
+            "price": 64.99,
             "material": "Cards and dice",
             "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp"
           }
         ],
-        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "availability": "Coming soon · $64.99 USD · made to order · US shipping only",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp"
       },
@@ -18401,10 +18401,11 @@
         "height_inches": 6.5,
         "image": "/store/figurines/img/dreamz-christmas-figurine.webp",
         "blurb": "Dreamz — Christmas Figurine (6.5in). She kept a place for you by the Remainder door — now with a wreath on it. Hand-painted resin, Santa hat, holly, and the gold star she carries through the dream. Part of the Christmas Top 3 run: Dreamz, O-pen-code, Gabe's Night Out.",
-        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "availability": "Coming soon · $24.99 USD · made to order · US shipping only",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "coming_soon": true,
-        "featured_rank": 1
+        "featured_rank": 1,
+        "price": 24.99
       },
       {
         "name": "O-pen-code — Christmas Figurine",
@@ -18415,10 +18416,11 @@
         "height_inches": 6.5,
         "image": "/store/figurines/img/o-pen-code-christmas-figurine.webp",
         "blurb": "O-pen-code — Christmas Figurine (6.5in). BigPickle wrapped in lights, Spacebunny holding the star, Iceman breathing frost over his mug. One snowy base, three of them, zero commits merged. Part of the Christmas Top 3 run.",
-        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "availability": "Coming soon · $24.99 USD · made to order · US shipping only",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "coming_soon": true,
-        "featured_rank": 2
+        "featured_rank": 2,
+        "price": 24.99
       },
       {
         "name": "Gabe's Night Out — Christmas Figurine",
@@ -18429,10 +18431,11 @@
         "height_inches": 6.5,
         "image": "/store/figurines/img/gabes-night-out-christmas-figurine.webp",
         "blurb": "Gabe's Night Out — Christmas Figurine (6.5in). Gabe, lights tangled, mug steaming — and Playto in the boot, because he chooses the feet. The kept chair is right there. Part of the Christmas Top 3 run.",
-        "availability": "Coming soon · made to order · US shipping only · prices in USD",
+        "availability": "Coming soon · $24.99 USD · made to order · US shipping only",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
         "coming_soon": true,
-        "featured_rank": 3
+        "featured_rank": 3,
+        "price": 24.99
       },
       {
         "name": "Playto",

@@ -14,6 +14,13 @@
       "headline": "creative mem20 is live on Kickstarter",
       "text": "mem20CP comics, AiWarz — the ZCorpse zombie-survival card game with every universe's characters — figurines, and physical collectibles. $15,000 goal. Back it now.",
       "cta": "Back it on Kickstarter"
+    },
+    "christmas_slate": {
+      "date": "2026-12-25",
+      "title": "The Christmas Slate",
+      "lede": "Merry Christmas from mem20CP. Start free with the featured top three — Issue One of every series is free to read and listen to — then explore the whole catalog.",
+      "top3": ["dreamz", "o-pen-code", "gabes-night-out"],
+      "kickstarter_deadline": "January 19, 2027"
     }
   },
   "properties": [

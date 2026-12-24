@@ -520,6 +520,71 @@ def ks_banner(meta):
             f'<a class="ks-btn" href="{esc(ks["url"])}" target="_blank" rel="noopener">'
             f'{esc(ks["cta"])} \u2197</a></div>')
 
+def render_christmas(cat):
+    """Christmas slate (Jesse Dec 24, 2026): short page, pictures, featured
+    top three from catalog meta, free Issue 1 links, dynamic counts only.
+    Staged noindex until Jesse approves the announcement posts."""
+    slate = cat["meta"]["christmas_slate"]
+    by_slug = {p["slug"]: p for p in cat["properties"]}
+    top3 = [by_slug[s] for s in slate["top3"]]
+    c = counts(cat)
+    jingles = [w for w in cat["watch_listen"] if "christmas" in w["badge"].lower()]
+
+    def issue_count(p):
+        return len({int(m.group(1)) for l in p.get("links", [])
+                    for m in [re.search(r"issue-0*(\d+)", l["url"])] if m})
+
+    def free_issue_one(p):
+        return [l for l in p.get("links", [])
+                if "issue-01" in l["url"] and not is_premium(l)]
+
+    cards = []
+    for rank, p in enumerate(top3, 1):
+        buttons = "".join(
+            f'<a class="btn" href="{esc(l["url"])}">Free Issue One · '
+            f'{link_format(l)}</a> ' for l in free_issue_one(p))
+        blurb, _ = short_blurb(p, 300)
+        cards.append(
+            f'    <div class="featured-banner">'
+            f'<img class="cover" src="{esc(p["cover"])}" alt="{esc(p["title"])} cover">'
+            f'<div><span class="badge featured">#{rank} · Featured</span>'
+            f'<span class="{badge_class(p["status"])}">{esc(p["badge"])}</span>'
+            f'<h3><a href="/properties/{p["slug"]}/">{esc(p["title"])}</a></h3>'
+            f'<p>{esc(blurb)}</p>'
+            f'<p class="note">{issue_count(p)} issues published in this series — '
+            f'Issue One is free.</p><p>{buttons}'
+            f'<a class="btn ghost" href="/properties/{p["slug"]}/">Series page \u2192</a>'
+            f'</p></div></div>')
+    jingle_links = " · ".join(
+        f'<a href="{esc(w["url"])}">{esc(w["title"])}</a>' for w in jingles)
+    ks = cat["meta"]["kickstarter"]
+    body = f"""
+  <section>
+    <div class="eyebrow">mem20CP · Christmas {esc(slate["date"][:4])}</div>
+    <h2>{esc(slate["title"])}</h2>
+    <p class="sec-lede">{esc(slate["lede"])}</p>
+    <div class="counts">
+      <div><b>{c["comics_published"]}/{c["comics"]}</b> comic series published</div>
+      <div><b>{sum(issue_count(p) for p in top3)}</b> issues across the featured top three</div>
+      <div><b>{c["watch_listen"]}</b> watch / listen items</div>
+      <div><b>{len(jingles)}</b> Christmas jingles</div>
+    </div>
+{chr(10).join(cards)}
+    <div class="card"><h3>Also on the slate</h3>
+    <p>The flagship <a href="/properties/the-z-corps/">THE Z CORPS</a> reboot,
+    every other published series on the <a href="/comics/">comics page</a>,
+    AiWarz and collectibles in the <a href="/store/">store</a>, and the
+    Christmas jingles: {jingle_links}.</p></div>
+{ks_banner(cat["meta"])}
+    <p class="note">Kickstarter goal $15,000 · deadline {esc(slate["kickstarter_deadline"])} ·
+    <a href="{esc(ks["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
+  </section>"""
+    return shell(cat, slate["title"], "/christmas/", body,
+                 "mem20CP Christmas slate: Dreamz, O-pen-code and Gabe's Night "
+                 "Out featured, Issue One free, plus the Kickstarter.",
+                 noindex=True)
+
+
 def render_index(cat):
     c = counts(cat)
     meta = cat["meta"]
@@ -1873,7 +1938,8 @@ def render_sitemap(cat):
 
 def outputs(cat):
     """Map of site-relative path -> rendered content."""
-    out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat)}
+    out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat),
+           "christmas/index.html": render_christmas(cat)}
     out.update(render_sections(cat))
     out.update(render_aiwarz_pages(cat))
     out["press/index.html"] = render_press(cat)
@@ -2007,6 +2073,15 @@ def validate(cat):
     slugs = [p["slug"] for p in cat["properties"]]
     if len(slugs) != len(set(slugs)):
         problems.append("duplicate property slug")
+    # Christmas slate top three must be real published series with a
+    # cover and a free Issue One (never fake a slate entry).
+    for slug in cat["meta"].get("christmas_slate", {}).get("top3", []):
+        hit = [p for p in cat["properties"] if p["slug"] == slug]
+        if not hit or hit[0]["status"] != "published" or not hit[0].get("cover"):
+            problems.append(f"christmas slate entry not published with cover: {slug}")
+        elif not any("issue-01" in l["url"] and not is_premium(l)
+                     for l in hit[0].get("links", [])):
+            problems.append(f"christmas slate entry has no free Issue One: {slug}")
     tslugs = [t["slug"] for t in cat["teams"]]
     if len(tslugs) != len(set(tslugs)):
         problems.append("duplicate team slug")

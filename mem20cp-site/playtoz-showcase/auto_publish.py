@@ -17,7 +17,11 @@ from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
-DEFAULT_SOURCE = os.path.expanduser("~/workspace/playtoz-own-story")
+# Source moved Dec 24 cleanup into private books (was ~/workspace/playtoz-own-story,
+# removed). Published Showcase text/PDFs are public by Jesse's feature
+# permission; source/art/private PDFs stay in the private books repo.
+DEFAULT_SOURCE = os.path.expanduser(
+    "~/workspace/mem20cp-books/playtoz-showcase")
 WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven",
          "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen",
          "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen",
@@ -174,6 +178,13 @@ def main(argv=None):
     ap.add_argument("--commit-push", action="store_true",
                     help="slice-only commit+push to main (= deploy)")
     a = ap.parse_args(argv)
+    src_md = os.path.join(a.source, "THE-CARTOGRAPHER-OF-SMALL-HOURS.md")
+    if not os.path.isfile(src_md):
+        # Fail closed with a receipt, never a traceback (Dec 24 crash).
+        print(json.dumps({"approver": "WARDEN/system",
+                          "decision": "FAIL_CLOSED",
+                          "violations": [f"source-missing:{src_md}"]}))
+        return 1
     works, chapters, new, violations = plan(a.source, a.showcase)
     result = {"approver": "WARDEN/system",
               "published_chapters": published_numbers(works),

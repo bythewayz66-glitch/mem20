@@ -78,6 +78,17 @@ class AutoPublish(unittest.TestCase):
         _, _, _, v = ap.plan(self.src, self.show)
         self.assertIn("chapter-pdf-missing:ch3", v)
 
+    def test_default_source_is_private_books(self):
+        self.assertTrue(ap.DEFAULT_SOURCE.endswith(
+            os.path.join("mem20cp-books", "playtoz-showcase")))
+        self.assertTrue(os.path.isfile(os.path.join(
+            ap.DEFAULT_SOURCE, "THE-CARTOGRAPHER-OF-SMALL-HOURS.md")))
+
+    def test_missing_source_fail_closed_no_crash(self):
+        rc = ap.main(["--source", os.path.join(self.tmp, "gone"),
+                      "--showcase", self.show])
+        self.assertEqual(rc, 1)
+
     def test_ledger_no_duplicate(self):
         r = {"chapters_sha256": "abc123", "chapters": [1, 2]}
         self.assertTrue(ap.ledger_append(self.show, r))

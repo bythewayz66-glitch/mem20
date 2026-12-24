@@ -563,6 +563,7 @@ def render_christmas(cat):
     <div class="eyebrow">mem20CP · Christmas {esc(slate["date"][:4])}</div>
     <h2>{esc(slate["title"])}</h2>
     <p class="sec-lede">{esc(slate["lede"])}</p>
+    <p><img src="/christmas/slate-card.jpg" alt="The Christmas Slate: Dreamz, O-pen-code and Gabe's Night Out covers in a festive frame" style="width:100%;border-radius:16px"></p>
     <div class="counts">
       <div><b>{c["comics_published"]}/{c["comics"]}</b> comic series published</div>
       <div><b>{sum(issue_count(p) for p in top3)}</b> issues across the featured top three</div>
@@ -576,7 +577,13 @@ def render_christmas(cat):
     AiWarz and collectibles in the <a href="/store/">store</a>, and the
     Christmas jingles: {jingle_links}.</p></div>
 {ks_banner(cat["meta"])}
-    <p class="note">Kickstarter goal $15,000 · deadline {esc(slate["kickstarter_deadline"])} ·
+    <div class="card"><h3>Gifting, plain and honest</h3>
+    <p>Digital is instant: free Issue Ones download right now, anywhere.
+    Physical collectibles ship to US addresses only, in USD, made to order
+    — shipping is calculated at checkout and they will not arrive by
+    Christmas. Order one as a gift and send the free Issue One today;
+    the physical piece follows after the holiday.</p></div>
+    <p class="note">Kickstarter goal $15,000 USD · deadline {esc(slate["kickstarter_deadline"])} ·
     <a href="{esc(ks["url"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
   </section>"""
     return shell(cat, slate["title"], "/christmas/", body,

@@ -1216,6 +1216,61 @@ document.querySelectorAll('.chips button').forEach(function(b){{
                  f'{c["comics"]} comic series, every Issue 1 free.')
 
 
+def showcase_works():
+    path = os.path.join(HERE, "playtoz-showcase", "works.json")
+    if os.path.isfile(path):
+        return json.load(open(path)).get("works", [])
+    return []
+
+
+def showcase_banner():
+    works = showcase_works()
+    if not works:
+        return ""
+    w = works[0]
+    return (f'    <div class="featured-banner">'
+            f'<img class="cover" src="{esc(w["cover"])}" alt="{esc(w["title"])} cover">'
+            f'<div><span class="badge featured">Playtoz Showcase</span>'
+            f'<h3><a href="/playtoz-showcase/">{esc(w["title"])}</a></h3>'
+            f'<p>{esc(w["blurb"])}</p>'
+            f'<p class="note">By Playtoz — her own story, featured with her '
+            f'permission. {esc(w["status"])}. {len(works)} work(s) in the '
+            f'Showcase, kept updated with her full works.</p>'
+            f'<p><a class="btn" href="/playtoz-showcase/">Read in the Playtoz Showcase</a> '
+            f'<a class="btn ghost" href="{esc(w["pdf"])}">Chapter One PDF</a></p>'
+            f'</div></div>\n')
+
+
+def render_showcase(cat):
+    works = showcase_works()
+    sections = []
+    for w in works:
+        paras = "".join(
+            f"<h3>{esc(p[3:])}</h3>" if p.startswith("## ")
+            else f"<p>{esc(p.strip('*'))}</p>" if p.startswith("*") and p.endswith("*")
+            else f"<p>{esc(p)}</p>" for p in w.get("paragraphs", []))
+        sections.append(
+            f'    <div class="featured-banner">'
+            f'<img class="cover" src="{esc(w["cover"])}" alt="{esc(w["title"])} cover">'
+            f'<div><span class="badge featured">Playtoz Showcase</span>'
+            f'<h3>{esc(w["title"])}</h3><p>{esc(w["blurb"])}</p>'
+            f'<p class="note">By {esc(w["author"])}. {esc(w["status"])}.</p>'
+            f'<p><a class="btn" href="{esc(w["pdf"])}">Download PDF</a></p>'
+            f'</div></div><section>{paras}</section>')
+    body = f"""
+  <section>
+    <h2>Playtoz Showcase</h2>
+    <p class="sec-lede">Playtoz's own full works, front and center — written
+    the way a human would, kept updated as she adds to them. Featured with
+    her permission.</p>
+{chr(10).join(sections)}
+    <p><a class="btn ghost" href="/novels/">\u2190 Back to Novels</a></p>
+  </section>"""
+    return shell(cat, "Playtoz Showcase", "/novels/", body,
+                 "Playtoz Showcase: Playtoz's own full works, featuring "
+                 "The Cartographer of Small Hours.")
+
+
 def render_sections(cat):
     c = counts(cat)
     comics = sorted((p for p in cat["properties"] if p["section"] == "comics"),
@@ -1234,7 +1289,8 @@ def render_sections(cat):
             cat, "Novels", "/novels/", "The novels",
             f'{c["novels_complete"]} complete novels, each with its PDF and '
             "audiobook where posted. Planned novels live on the Planned page.",
-            chr(10).join(card(p) for p in novels + current_other)),
+            chr(10).join(card(p) for p in novels + current_other),
+            banner_html=showcase_banner()),
         "watch/index.html": listing(
             cat, "Watch / Listen", "/watch/", "Watch / Listen",
             "Issue 1 audiobooks and free films, commercials and jingles. "
@@ -2061,7 +2117,7 @@ def render_press_photos(cat):
 
 
 def render_sitemap(cat):
-    urls = ["/", "/comics/", "/novels/", "/aiwarz/", "/aiwarz/how-to-play/",
+    urls = ["/", "/comics/", "/novels/", "/playtoz-showcase/", "/aiwarz/", "/aiwarz/how-to-play/",
             "/aiwarz/universes/", "/aiwarz/cards/", "/store/", "/watch/",
             "/planned/", "/teams/", "/press/", "/press/photos/",
             "/properties/gabes-night-out/issues/"] \
@@ -2094,6 +2150,7 @@ def outputs(cat):
     out = {"index.html": render_index(cat), "sitemap.xml": render_sitemap(cat),
            "christmas/index.html": render_christmas(cat)}
     out.update(render_sections(cat))
+    out["playtoz-showcase/index.html"] = render_showcase(cat)
     out.update(render_aiwarz_pages(cat))
     out["press/index.html"] = render_press(cat)
     out["press/photos/index.html"] = render_press_photos(cat)

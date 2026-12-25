@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Jara District Map — AiWarz TCG — mem20 Creative Productions</title>
+<meta name="description" content="Printable 12-district La Jara campaign map for AiWarz: bonus, objective and danger per district, with control checkboxes.">
+<style>
+:root{--bg:#0d181d;--panel:#12242c;--panel2:#0f1f27;--teal:#2dd4bf;--teal-d:#148c80;--white:#f5fafa;--muted:#a0b9be;--amber:#fbbf24;--orange:#fb923c;--purple:#a78bfa;--sky:#38bdf8;--green:#4ade80;--red:#f87171;--line:#1e3a44}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.55;
+background-image:radial-gradient(900px 520px at 72% 0%,rgba(45,212,191,.14),transparent 60%),radial-gradient(700px 500px at 8% 30%,rgba(56,189,248,.08),transparent 60%)}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;backdrop-filter:blur(10px);background:rgba(13,24,29,.86);border-bottom:1px solid var(--line);z-index:10}
+nav{display:flex;align-items:center;gap:22px;padding:14px 0;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.2px;color:var(--white)}
+.logo b{color:var(--teal)}
+nav .links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+nav .links a{color:var(--muted)}nav .links a:hover{color:var(--teal);text-decoration:none}
+.hero{padding:84px 0 56px;text-align:center}
+.eyebrow{color:var(--teal);font-weight:700;letter-spacing:3px;text-transform:uppercase;font-size:13px}
+h1{font-size:clamp(40px,7vw,76px);line-height:1.05;margin:16px 0 10px}
+h1 .accent{color:var(--teal)}
+.tagline{font-size:clamp(22px,3.4vw,34px);font-weight:700;margin:6px 0 18px}
+.lede{color:var(--muted);font-size:18px;max-width:760px;margin:0 auto}
+.rule{width:180px;height:6px;border-radius:3px;background:var(--teal);margin:28px auto}
+.method{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.method div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px;max-width:330px;color:var(--muted);font-size:15px}
+.method b{color:var(--white)}
+section{padding:52px 0 8px}
+h2{font-size:clamp(28px,4vw,40px);margin:0 0 8px}
+.sec-lede{color:var(--muted);max-width:780px;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:18px;align-items:stretch}
+img{max-width:100%;height:auto}
+.card{min-width:0}.card img{width:100%;display:block;border-radius:10px;object-fit:contain;background:#0a1418}
+.grid>.card,.fig-grid>.card,.pose-grid>.card{display:flex;flex-direction:column}
+.grid>.card img.cover,.pose-grid>.card img{aspect-ratio:1/1;object-fit:contain}
+.grid>.card .btn,.pose-grid>.card .btn{margin-top:auto;align-self:flex-start}
+.tile img{aspect-ratio:4/3;object-fit:contain;margin-bottom:12px}
+.tile .tile-count{color:var(--teal);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin:8px 0 6px;font-size:21px}
+.card p{color:var(--muted);margin:0;font-size:15px}
+.k{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.badge{display:inline-block;border:1px solid var(--teal-d);color:var(--teal);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.badge.planned{border-color:#7a5b14;color:var(--amber)}
+.badge.inprod{border-color:var(--teal-d);color:var(--teal)}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+.watch .card{padding:28px}
+.watch h3{font-size:24px}
+.btn{display:inline-block;margin-top:16px;background:var(--teal);color:#06231f;font-weight:800;border-radius:999px;padding:11px 22px}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal-d)}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:34px 0 46px;color:var(--muted);font-size:15px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer .sp{margin-left:auto}
+.muted{color:var(--muted)}
+.search{width:100%;max-width:560px;padding:13px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--white);font-size:16px;margin:0 0 22px}
+.search::placeholder{color:var(--muted)}
+nav .links a.active{color:var(--teal);font-weight:800}
+nav .links a.store-link{background:var(--amber);color:#231a00;font-weight:900;border-radius:999px;padding:7px 18px;box-shadow:0 0 18px rgba(251,191,36,.45)}
+nav .links a.store-link:hover{background:#fcd34d;color:#231a00;text-decoration:none}
+.hero-store{display:inline-block;margin-top:26px;background:var(--amber);color:#231a00;font-weight:900;font-size:22px;border-radius:999px;padding:17px 44px;box-shadow:0 0 28px rgba(251,191,36,.5)}
+.hero-store:hover{background:#fcd34d;text-decoration:none;filter:brightness(1.05)}
+.hero-store-sub{color:var(--muted);margin-top:10px;font-size:15px}
+.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin-top:26px}
+.explore a.card{display:block;color:var(--white)}
+.explore a.card:hover{text-decoration:none;border-color:var(--teal-d)}
+.explore b{color:var(--teal);font-size:26px;display:block}
+
+.card img.cover{width:100%;border-radius:10px;margin-bottom:12px;display:block}
+.watch .card .badge{margin-bottom:4px}
+.pending{color:var(--amber);font-weight:700;margin-top:16px}
+.ks-banner{margin:30px auto 0;max-width:820px;background:linear-gradient(135deg,#052e22,#0d2b1f);border:2px solid #05ce78;border-radius:18px;padding:24px 26px;text-align:center}
+.ks-badge{display:inline-block;background:#05ce78;color:#04241a;border-radius:999px;padding:4px 16px;font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
+.ks-banner h2{font-size:clamp(24px,4vw,34px);margin:12px 0 8px}
+.ks-banner p{color:#c9e8da;margin:0 auto;max-width:640px}
+.ks-btn{display:inline-block;margin-top:16px;background:#05ce78;color:#04241a;font-weight:900;border-radius:999px;padding:13px 28px;font-size:17px}
+.ks-btn:hover{text-decoration:none;filter:brightness(1.1)}
+.counts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.counts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 20px;color:var(--muted);font-size:15px}
+.counts b{color:var(--teal);font-size:22px}
+.badge.featured{border-color:var(--amber);color:var(--amber);margin-right:8px}
+.featured-banner{display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:24px;align-items:center;background:linear-gradient(180deg,var(--panel),var(--panel2));border:2px solid var(--amber);border-radius:16px;padding:24px;margin:0 0 26px}
+.featured-banner img.cover{width:100%;border-radius:10px;display:block}
+.featured-banner h3{margin:8px 0 6px;font-size:30px}
+.featured-banner p{color:var(--muted)}
+@media(max-width:640px){.featured-banner{grid-template-columns:1fr}}
+details.downloads{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:rgba(13,24,29,.45);overflow:hidden}
+details.downloads>summary,details.dl-group>summary,details.watch-group>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:800;color:var(--teal)}
+details.downloads>summary::-webkit-details-marker,details.dl-group>summary::-webkit-details-marker,details.watch-group>summary::-webkit-details-marker{display:none}
+details.downloads>summary::after,details.dl-group>summary::after,details.watch-group>summary::after{content:"▾";margin-left:auto;transition:transform .15s}
+details.downloads[open]>summary::after,details.dl-group[open]>summary::after,details.watch-group[open]>summary::after{transform:rotate(180deg)}
+details.dl-group{border-top:1px solid var(--line)}
+details.dl-group>summary{color:var(--white);font-size:15px;padding-left:22px}
+.dl-list{list-style:none;margin:0;padding:4px 14px 14px 22px;display:grid;gap:8px}
+.dl-list a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.dl-list a:hover{text-decoration:none;border-color:var(--teal-d)}
+.fmt{flex:none;font-size:11px;font-weight:800;letter-spacing:1px;border:1px solid var(--teal-d);border-radius:999px;padding:2px 8px;color:var(--teal)}
+.price{color:var(--amber);font-size:26px;font-weight:900;margin:10px 0 4px}
+.avail{color:var(--green);font-weight:700;font-size:14px}
+.tcg-card{border:2px solid var(--teal-d)}
+.tcg-card .stats{color:var(--amber);font-weight:800}
+.crumbs{color:var(--muted);font-size:14px;margin:28px 0 0}
+.crumbs a{color:var(--muted)}
+.crumbs b{color:var(--teal)}
+.cat-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.cat-links a{border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--muted);font-size:14px}
+.cat-links a:hover{border-color:var(--teal-d);color:var(--teal);text-decoration:none}
+.explore p{color:var(--muted);margin:6px 0 0;font-size:15px}
+.fig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:16px}
+.fig-grid .card{padding:14px}.fig-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:10px;display:block}
+.pose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:16px;margin:22px 0}.pose-grid img{width:100%;aspect-ratio:4/5;object-fit:contain;border-radius:12px;display:block}.fig-hero{display:grid;grid-template-columns:minmax(260px,460px) 1fr;gap:28px;align-items:start}
+.fig-hero img{width:100%;border-radius:16px;display:block}
+.variant{display:flex;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0;background:var(--panel)}
+.variant b{color:var(--amber);font-size:22px}
+@media(max-width:720px){.fig-hero{grid-template-columns:1fr}}
+.watch-groups{display:grid;gap:16px}
+details.watch-group{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--panel2));overflow:hidden}
+details.watch-group>summary{font-size:20px;padding:18px 22px}
+details.watch-group .watch{padding:0 16px 16px}
+@media(max-width:640px){.dl-list{padding-left:14px}.dl-list a{align-items:flex-start;flex-direction:column;gap:4px}}
+nav{padding:8px 0;gap:16px}
+.account-links{display:flex;gap:14px;align-items:center;font-size:15px;font-weight:700}
+.account-links a{color:var(--teal)}
+.signout{margin:0}.signout button{background:none;border:0;color:var(--muted);font:inherit;font-weight:700;cursor:pointer;padding:0}
+.nav-toggle{position:absolute;opacity:0;pointer-events:none}
+.hamburger{display:none;cursor:pointer;font-size:24px;line-height:1;color:var(--white);padding:4px 6px}
+.cover-strip{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.cover-strip img{width:110px;aspect-ratio:1/1;object-fit:contain;background:#0a1418;border-radius:10px}
+@media(max-width:860px){.hamburger{display:block}nav .links{display:none;width:100%;flex-direction:column;gap:10px;padding:8px 0;margin-left:0}.nav-toggle:checked~.links{display:flex}.account-links{margin-left:auto}}
+@media(max-width:640px){.wrap{padding:0 16px}section{padding:28px 0 8px}.explore{grid-template-columns:1fr 1fr;gap:10px}.explore .card{padding:14px}.grid{grid-template-columns:1fr}.fig-grid{grid-template-columns:1fr 1fr;gap:10px}.pose-grid{grid-template-columns:1fr}nav{gap:10px}nav .links{gap:12px;margin-left:0}h2{font-size:30px}.variant{flex-direction:column;gap:6px}.btn{display:block;text-align:center}}
+</style>
+<style>.district{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:18px}.district p{color:var(--muted);font-size:15px}.dnum{display:inline-block;background:var(--teal);color:#06231f;font-weight:800;border-radius:50%;width:28px;height:28px;text-align:center;line-height:28px}.control{color:var(--white)!important}
+@media print{header,footer,.crumbs{display:none}body{background:#fff;color:#000}.district,.card{background:#fff;border:1px solid #000}.district p,.card p,.sec-lede{color:#222}svg{background:#fff!important}}</style>
+</head>
+<body>
+<header><div class="wrap"><nav><input type="checkbox" id="nav-toggle" class="nav-toggle"><label for="nav-toggle" class="hamburger" aria-label="Menu">&#9776;</label><a class="logo" href="/"><b>mem20</b> Creative Productions</a><div class="links"><a href="/">Home</a><a href="/comics/">Comics</a><a href="/novels/">Novels</a><a href="/aiwarz/">AiWarz TCG</a><a href="/store/" class="store-link">Store</a><a href="/watch/">Watch / Listen</a><a href="/planned/">Planned</a><a href="/teams/">Teams</a><a href="https://mem20.com">mem20.com</a></div><div class="account-links" id="account-links"><a href="/login/">Sign in</a></div></nav></div></header>
+<div class="wrap">
+<p class="crumbs"><a href="/">Home</a> / <a href="/aiwarz/">AiWarz</a> / <b>District map</b></p>
+<p class="note"><a href="/aiwarz/how-to-play/">How to play</a> · <a href="/aiwarz/rules/">Complete rulebook</a> · <a href="/aiwarz/district-map/">District map</a> · <a href="/aiwarz/counters/">Counters</a> · <a href="/aiwarz/hero-sheets/">Hero Sheets</a> · <a href="/aiwarz/universes/">Universes</a></p>
+<section><h2>La Jara district map — printable campaign map</h2>
+<p class="sec-lede">Original schematic map for AiWarz campaign play: 12 districts, won, lost, scarred, and upgraded between sessions. Default game is 2 human players, camp vs camp; each Dusk, travel to a district for the expedition, and at Dawn district control changes on this map. Print this page (print CSS included) and mark control with the checkboxes, or track it on your <a href="/aiwarz/hero-sheets/">Hero Sheet</a>.</p>
+<svg viewBox="0 0 720 300" role="img" aria-label="Schematic grid of the 12 La Jara districts" style="width:100%;height:auto;background:#0a1418;border:1px solid var(--line);border-radius:16px">
+<path d="M0 210 C180 190 360 240 720 200" stroke="#38bdf8" stroke-width="10" fill="none" opacity=".5"/>
+<path d="M0 60 L720 60 M0 150 L720 150 M120 0 L120 300 M300 0 L300 300 M480 0 L480 300 M600 0 L600 300" stroke="#1e3a44" stroke-width="6"/>
+<text x="360" y="232" fill="#38bdf8" font-size="15" text-anchor="middle">river — Bridge crossing</text>
+<circle cx="210" cy="105" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="210" y="110" fill="#f5fafa" font-size="14" text-anchor="middle">1</text><text x="210" y="141" fill="#a0b9be" font-size="12" text-anchor="middle">Main Street</text>
+<circle cx="540" cy="35" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="540" y="40" fill="#f5fafa" font-size="14" text-anchor="middle">2</text><text x="540" y="71" fill="#a0b9be" font-size="12" text-anchor="middle">Water Tower</text>
+<circle cx="210" cy="35" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="210" y="40" fill="#f5fafa" font-size="14" text-anchor="middle">3</text><text x="210" y="71" fill="#a0b9be" font-size="12" text-anchor="middle">School</text>
+<circle cx="390" cy="35" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="390" y="40" fill="#f5fafa" font-size="14" text-anchor="middle">4</text><text x="390" y="71" fill="#a0b9be" font-size="12" text-anchor="middle">Clinic</text>
+<circle cx="660" cy="105" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="660" y="110" fill="#f5fafa" font-size="14" text-anchor="middle">5</text><text x="660" y="141" fill="#a0b9be" font-size="12" text-anchor="middle">Rail Yard</text>
+<circle cx="390" cy="105" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="390" y="110" fill="#f5fafa" font-size="14" text-anchor="middle">6</text><text x="390" y="141" fill="#a0b9be" font-size="12" text-anchor="middle">Church</text>
+<circle cx="660" cy="35" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="660" y="40" fill="#f5fafa" font-size="14" text-anchor="middle">7</text><text x="660" y="71" fill="#a0b9be" font-size="12" text-anchor="middle">Motel</text>
+<circle cx="540" cy="105" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="540" y="110" fill="#f5fafa" font-size="14" text-anchor="middle">8</text><text x="540" y="141" fill="#a0b9be" font-size="12" text-anchor="middle">Feed Store</text>
+<circle cx="390" cy="255" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="390" y="260" fill="#f5fafa" font-size="14" text-anchor="middle">9</text><text x="390" y="291" fill="#a0b9be" font-size="12" text-anchor="middle">Bridge</text>
+<circle cx="120" cy="255" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="120" y="260" fill="#f5fafa" font-size="14" text-anchor="middle">10</text><text x="120" y="291" fill="#a0b9be" font-size="12" text-anchor="middle">Cemetery</text>
+<circle cx="660" cy="255" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="660" y="260" fill="#f5fafa" font-size="14" text-anchor="middle">11</text><text x="660" y="291" fill="#a0b9be" font-size="12" text-anchor="middle">Fairgrounds</text>
+<circle cx="60" cy="105" r="17" fill="#12242c" stroke="#2dd4bf" stroke-width="2"/><text x="60" y="110" fill="#f5fafa" font-size="14" text-anchor="middle">12</text><text x="60" y="141" fill="#a0b9be" font-size="12" text-anchor="middle">410 Main</text>
+</svg>
+<p class="note">Schematic only — an original play grid, not a street-accurate map of La Jara.</p>
+<div class="grid"><div class="district"><div class="dnum">1</div><h3>Main Street</h3>
+<p><b>Bonus:</b> Trade: at Dawn, trade 2 loot for 1 Survivor or 2 Ink.</p><p><b>Objective:</b> Hold the storefronts: end Dawn with a Character unexhausted here.</p><p><b>Danger:</b> Loud street — Horde d8 rolls here are Exposed for the expedition test.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">2</div><h3>Water Tower</h3>
+<p><b>Bonus:</b> Lookout: Scout tests and Dusk reorder effects gain Edge.</p><p><b>Objective:</b> Spot the surge: pass a Wits test (Standard 12) at Dusk.</p><p><b>Danger:</b> Climb exposed — a fumble costs 1 Survivor to the fall and the noise.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">3</div><h3>School</h3>
+<p><b>Bonus:</b> Shelter: Wounded Characters heal 1 extra at Dawn.</p><p><b>Objective:</b> Clear the classrooms: win a clash here without losing a Character.</p><p><b>Danger:</b> Small doors, many rooms — Pack attackers gain +1 Presence here.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">4</div><h3>Clinic</h3>
+<p><b>Bonus:</b> Infirmary access: treat Infected at Dawn for 1 loot.</p><p><b>Objective:</b> Restock: scavenge yield +1 Ink d6, keep the higher.</p><p><b>Danger:</b> The waiting room is full — first expedition each Night faces a 2/2 horde token.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">5</div><h3>Rail Yard</h3>
+<p><b>Bonus:</b> Freight: Gear costs 1 less Ink while you hold it.</p><p><b>Objective:</b> Move the train car: Muscle test (Hard 16) or spend 3 Ink.</p><p><b>Danger:</b> Open ground — Quiet gives no protection here.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">6</div><h3>Church</h3>
+<p><b>Bonus:</b> Sanctuary: Panicked clears at Dawn; Heart tests gain Edge.</p><p><b>Objective:</b> Ring the bell or keep it silent: choose at Dusk, both have a price.</p><p><b>Danger:</b> The bell carries — Loud cards played here draw a horde token.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">7</div><h3>Motel</h3>
+<p><b>Bonus:</b> Rooms: recruit at Dawn for 1 less loot.</p><p><b>Objective:</b> Clear every room: three expedition tests across the Night, any Watches.</p><p><b>Danger:</b> Thin walls — Reactions cost 1 more Ink here.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">8</div><h3>Feed Store</h3>
+<p><b>Bonus:</b> Stockpile: gain 1 Ledger (or 1 Ink if no Ledger) at Dawn.</p><p><b>Objective:</b> Haul feed: end Dawn with 3+ Characters here.</p><p><b>Danger:</b> Dust and spilled grain — Exhausted Characters cannot ready here.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">9</div><h3>Bridge</h3>
+<p><b>Bonus:</b> Chokepoint: your blockers here are Barricaded.</p><p><b>Objective:</b> Hold both ends: win clashes in both Midnight and Witching Hour.</p><p><b>Danger:</b> One way across — unblocked attackers here cost +1 Survivor (cap still 3 each).</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">10</div><h3>Cemetery</h3>
+<p><b>Bonus:</b> Quiet ground: Dreaming and Stage effects trigger an extra time at Dawn.</p><p><b>Objective:</b> Lay them down: put 3 Turned tokens to rest across the campaign.</p><p><b>Danger:</b> The dead notice — Infected checks here are Exposed.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">11</div><h3>Fairgrounds</h3>
+<p><b>Bonus:</b> Big ground: Events cost 1 less Ink; crowds of loot.</p><p><b>Objective:</b> Light the midway: spend 4 Ink at Dawn to claim it outright.</p><p><b>Danger:</b> Lights draw everything — Horde level +1 while you hold it.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+<div class="district"><div class="dnum">12</div><h3>410 Main</h3>
+<p><b>Bonus:</b> Home: your Safehouse upgrades cost 1 less loot; Hero heals 1 at Dawn.</p><p><b>Objective:</b> Keep the house: never let an attacker through unblocked for a full Night.</p><p><b>Danger:</b> They know the address — Surge results target this district first.</p>
+<p class="control">Control: ☐ Camp A &nbsp; ☐ Camp B &nbsp; ☐ Horde &nbsp; ☐ Scarred</p></div>
+</div>
+</section>
+<section><h2>Using the map in a campaign</h2>
+<div class="grid">
+<div class="card"><h3>Dusk</h3><p>Each camp picks a district and expeditions there: Sigil d20 test, a choice with a cost, loot or trouble. The district objective is what Dawn judges.</p></div>
+<div class="card"><h3>Dawn</h3><p>The camp that held its fence and completed the district objective earns Night Held (contested, first to 5 in the Long Night) and takes or keeps control of that district. Mark the checkbox; scar it if the Horde took it hard.</p></div>
+<div class="card"><h3>Between sessions</h3><p>Districts persist: bonuses apply while you hold them, scars stay until repaired at Dawn for 2 loot. Issue Packs are campaign chapters — each adds a district, its cards, and its Night.</p></div>
+</div></section>
+</div>
+<footer><div class="wrap"><span><b style="color:var(--white)">mem20 Creative Productions</b> — mem20CP by Jesse and Playto, @mem20cp everywhere. Catalog updated 2026-12-24; counts computed from <a href="/catalog.json">catalog.json</a>.</span><span class="sp"><a href="https://mem20.com">mem20.com</a> · <a href="https://kilnz.mem20.com">kilnz.mem20.com</a><br><a href="https://x.com/mem20cp" target="_blank" rel="noopener">X @mem20cp</a> · <a href="https://bsky.app/profile/mem20cp.bsky.social" target="_blank" rel="noopener">Bluesky @mem20cp</a> · <a href="https://www.instagram.com/mem20cp/" target="_blank" rel="noopener">Instagram @mem20cp</a> · <a href="https://www.facebook.com/profile.php?id=61597576964394" target="_blank" rel="noopener">Facebook mem20CP</a> · <a href="https://www.youtube.com/@mem20now" target="_blank" rel="noopener">YouTube @mem20now</a> · <a href="https://www.tiktok.com/@mert87428" target="_blank" rel="noopener">TikTok mem20CP</a> · <a href="https://www.reddit.com/user/AspectLess2711/" target="_blank" rel="noopener">Reddit mem20CP</a></span></div></footer>
+<script>
+if (document.cookie.split(';').some(function(c){return c.trim().indexOf('cp_signed=1')===0;})) {
+  var acct = document.getElementById('account-links');
+  if (acct) acct.innerHTML = '<a href="/library/">My Library</a><a href="/account/">Account</a><form method="post" action="/logout" class="signout"><button type="submit">Sign out</button></form>';
+}
+document.querySelectorAll('.search').forEach(function(box){
+  box.addEventListener('input', function(){
+    var q = box.value.toLowerCase();
+    document.querySelectorAll('[data-search]').forEach(function(card){
+      card.style.display = card.dataset.search.includes(q) ? '' : 'none';
+    });
+    document.querySelectorAll('details.watch-group').forEach(function(group){
+      var hit = Array.from(group.querySelectorAll('[data-search]')).some(
+        function(card){ return card.style.display !== 'none'; });
+      group.style.display = hit ? '' : 'none';
+      if (q && hit) group.open = true;
+    });
+  });
+});
+</script>
+</body>
+</html>

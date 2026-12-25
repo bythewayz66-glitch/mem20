@@ -2580,19 +2580,21 @@
         "price": 64.99,
         "blurb": "Christmas at the WaterShack, and Gabe got the zombie makeover. Jammee keeps the sketchpad, June barricades the counter, Playto guards the kept chair, and zombie La Jara shuffles past the frosty windows. A Gabe's Night Out special for AiWarz — cards plus the real dice: 2 Ink d6, 1 Sigil d20, 1 Horde d8. Made for Gabe's birthday week (Dec 29) and Christmas at the shack. The zombie makeover lives in AiWarz only — Gabe's Night Out itself stays zombie-free.",
         "limited_special": true,
-        "coming_soon": true,
         "variants": [
           {
             "label": "Zombie Makeover Special Set",
-            "design": "Special box with hero and WaterShack safehouse cards, plus 2 Ink d6, 1 Sigil d20 and 1 Horde d8. Final contents locked before it opens.",
+            "design": "Special box with hero and WaterShack safehouse cards, plus 2 Ink d6, 1 Sigil d20 and 1 Horde d8.",
             "price": 64.99,
             "material": "Cards and dice",
-            "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp"
+            "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp",
+            "buy_url": "https://buy.stripe.com/eVq28r7dJ6B17AH39Ibwu0y"
           }
         ],
-        "availability": "Coming soon · $64.99 USD · made to order · US shipping only",
+        "availability": "Made to order · $64.99 USD · US shipping only · $8 flat at checkout",
         "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
-        "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp"
+        "image": "/store/img/aiwarz/gabe-zombie-makeover-special.webp",
+        "sku": "MCP-AIWARZ-GABE-ZOMBIE-SET",
+        "buy_url": "https://buy.stripe.com/eVq28r7dJ6B17AH39Ibwu0y"
       },
       {
         "name": "THE Z CORPS Episode 1 — Actual Key Frames Special Set",
@@ -25816,6 +25818,57 @@
             "comic": "the-zs"
           }
         ]
+      },
+      {
+        "name": "Dreamz — Christmas Figurine",
+        "slug": "dreamz-christmas-figurine",
+        "comic": "dreamz",
+        "comic_title": "Dreamz",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/dreamz-christmas-figurine.webp",
+        "blurb": "Dreamz — Christmas Figurine (6.5in). She kept a place for you by the Remainder door — now with a wreath on it. Hand-painted resin, Santa hat, holly, and the gold star she carries through the dream. Part of the Christmas Top 3 run: Dreamz, O-pen-code, Gabe's Night Out.",
+        "availability": "Made to order · $24.99 USD · US shipping only · $8 flat at checkout",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "featured_rank": 1,
+        "price": 24.99,
+        "christmas_special": true,
+        "sku": "MCP-FIG-DREAMZ-CHRISTMAS-FIGURINE",
+        "buy_url": "https://buy.stripe.com/eVq9AT9lRaRh3kr39Ibwu0v"
+      },
+      {
+        "name": "O-pen-code — Christmas Figurine",
+        "slug": "o-pen-code-christmas-figurine",
+        "comic": "o-pen-code",
+        "comic_title": "O-pen-code",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/o-pen-code-christmas-figurine.webp",
+        "blurb": "O-pen-code — Christmas Figurine (6.5in). BigPickle wrapped in lights, Spacebunny holding the star, Iceman breathing frost over his mug. One snowy base, three of them, zero commits merged. Part of the Christmas Top 3 run.",
+        "availability": "Made to order · $24.99 USD · US shipping only · $8 flat at checkout",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "featured_rank": 2,
+        "price": 24.99,
+        "christmas_special": true,
+        "sku": "MCP-FIG-O-PEN-CODE-CHRISTMAS-FIGURINE",
+        "buy_url": "https://buy.stripe.com/3cI3cv9lR8J98EL6lUbwu0w"
+      },
+      {
+        "name": "Gabe's Night Out — Christmas Figurine",
+        "slug": "gabes-night-out-christmas-figurine",
+        "comic": "gabes-night-out",
+        "comic_title": "Gabe's Night Out",
+        "kind": "figure",
+        "height_inches": 6.5,
+        "image": "/store/figurines/img/gabes-night-out-christmas-figurine.webp",
+        "blurb": "Gabe's Night Out — Christmas Figurine (6.5in). Gabe, lights tangled, mug steaming — and Playto in the boot, because he chooses the feet. The kept chair is right there. Part of the Christmas Top 3 run.",
+        "availability": "Made to order · $24.99 USD · US shipping only · $8 flat at checkout",
+        "url": "https://www.kickstarter.com/projects/jaysonai/creative-mem20-mem20cp-comics-aiwarz-collectibles",
+        "featured_rank": 3,
+        "price": 24.99,
+        "christmas_special": true,
+        "sku": "MCP-FIG-GABES-NIGHT-OUT-CHRISTMAS-FIGURINE",
+        "buy_url": "https://buy.stripe.com/cNieVd41x6B108fbGebwu0x"
       }
     ],
     "figurine_variants": [

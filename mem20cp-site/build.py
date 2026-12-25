@@ -563,36 +563,40 @@ def render_christmas(cat):
         f'<a href="{esc(w["url"])}">{esc(w["title"])}</a>' for w in jingles)
     ks = cat["meta"]["kickstarter"]
     specials = [f for f in cat["store"].get("figurines", [])
-                if f.get("coming_soon")]
+                if f.get("christmas_special")]
     specials.sort(key=lambda f: f.get("featured_rank", 99))
     special_cards = chr(10).join(
         f'    <div class="card"><img class="cover" src="{esc(f["image"])}" '
         f'alt="{esc(f["name"])} figurine" loading="lazy">'
-        f'<span class="badge">Christmas Top 3 · Coming soon</span>'
+        f'<span class="badge">Christmas Top 3</span>'
         f'<h3><a href="/store/figurines/{f["comic"]}/{f["slug"]}/">'
         f'{esc(f["name"])}</a></h3><p>{esc(f["blurb"])}</p>'
         f'<p class="note">'
         + (f'${f["price"]:.2f} USD · ' if f.get("price") is not None else '')
-        + f'coming soon. US shipping only, prices in USD, made to order — '
-        f'physical pieces arrive after Christmas.</p></div>'
+        + f'US shipping only, prices in USD, made to order — '
+        f'physical pieces arrive after Christmas.</p>'
+        f'<p><a class="btn" href="{esc(f["buy_url"])}" target="_blank" '
+        f'rel="noopener">Buy now — ${f["price"]:.2f} ↗</a></p></div>'
         for f in specials)
     aiwarz_specials = [p for p in cat["store"]["products"]
-                       if p.get("coming_soon")]
+                       if p.get("limited_special") and p.get("buy_url")]
     special_cards += chr(10).join(
         f'    <div class="card"><img class="cover" src="{esc(p["image"])}" '
         f'alt="{esc(p["name"])} product photo" loading="lazy">'
-        f'<span class="badge">AiWarz special · Coming soon</span>'
+        f'<span class="badge">AiWarz special</span>'
         f'<h3><a href="/store/{p["category"]}/{p["comic"]}/{p["slug"]}/">'
         f'{esc(p["name"])}</a></h3><p>{esc(p["blurb"])}</p>'
         f'<p class="note">'
         + (f'${p["price"]:.2f} USD · ' if p.get("price") is not None else '')
-        + f'coming soon. US shipping only, prices in USD, made to order — '
-        f'physical pieces arrive after Christmas.</p></div>'
+        + f'US shipping only, prices in USD, made to order — '
+        f'physical pieces arrive after Christmas.</p>'
+        f'<p><a class="btn" href="{esc(p["buy_url"])}" target="_blank" '
+        f'rel="noopener">Buy now — ${p["price"]:.2f} ↗</a></p></div>'
         for p in aiwarz_specials)
-    specials_html = (f'    <h2>Christmas collectibles — coming soon</h2>'
+    specials_html = (f'    <h2>Christmas collectibles — order now</h2>'
                      f'<p class="sec-lede">The Christmas Top 3 figurines and '
                      f'the Gabe zombie AiWarz special — priced in USD, '
-                     f'US shipping only, opening soon.</p>'
+                     f'US shipping only, $8 flat at checkout.</p>'
                      f'<div class="grid">{special_cards}</div>'
                      if special_cards else "")
     body = f"""
@@ -1877,7 +1881,9 @@ def render_store_product(cat, category, p):
 
 def fig_card(f):
     price = f.get("set_price", 13.99)
-    label = ((f'${f["price"]:.2f} USD · coming soon'
+    label = ((f'${f["price"]:.2f} USD'
+              if f.get("christmas_special") else
+              f'${f["price"]:.2f} USD · coming soon'
               if f.get("price") is not None else 'Coming soon')
              if f.get("coming_soon") else
              f'${price:.2f} for all {f["set_size"]}' if "set_price" in f
@@ -1899,13 +1905,13 @@ def render_figurines_index(cat):
         + f'<h3>{esc(g["title"])}</h3>'
         f'<p>{esc(g["blurb"])}</p></a>'
         for g in st.get("figurine_comics", []))
-    coming = sorted((f for f in figs if f.get("coming_soon")),
+    coming = sorted((f for f in figs if f.get("christmas_special")),
                     key=lambda f: f.get("featured_rank", 99))
     coming_html = ""
     if coming:
-        coming_html = ('    <h3>Christmas Top 3 — coming soon</h3>'
+        coming_html = ('    <h3>Christmas Top 3 — order now</h3>'
                        '<p class="sec-lede">Priced in USD, US shipping '
-                       'only, made to order — opening soon, physical '
+                       'only, made to order — $8 flat shipping at checkout, physical '
                        'pieces arrive after Christmas.</p>'
                        '<div class="fig-grid">'
                        + chr(10).join(fig_card(f) for f in coming) + '</div>')
@@ -1951,7 +1957,7 @@ def render_figurine_comic(cat, group):
 
 
 def render_figurine(cat, f):
-    if f.get("coming_soon"):
+    if f.get("coming_soon") or f.get("christmas_special"):
         body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"),
         (f'/store/figurines/{f["comic"]}/', f["comic_title"]),
@@ -1964,9 +1970,9 @@ def render_figurine(cat, f):
         <h2>{esc(f["name"])}</h2>
         <p class="sec-lede">{esc(f["blurb"])}</p>
         <p><b>Height:</b> {height_label(f)} tall</p>
-        <div class="price">{f'${f["price"]:.2f} USD · coming soon' if f.get("price") is not None else 'Coming soon'}</div>
+        <div class="price">{f'${f["price"]:.2f} USD' if f.get("price") is not None else 'Coming soon'}</div>
         <p class="avail">{esc(availability_txt(f["availability"]))}</p>
-        <p><a class="btn" href="/christmas/">The Christmas Slate →</a>
+        <p>{f'<a class="btn" href="{esc(f["buy_url"])}" target="_blank" rel="noopener">Buy now — Stripe checkout ↗</a> ' if f.get("buy_url") else ''}<a class="btn" href="/christmas/">The Christmas Slate →</a>
         <a class="btn ghost" href="{esc(f["url"])}" target="_blank" rel="noopener">Also on Kickstarter \u2197</a></p>
         <p class="note">{STORE_NOTE}</p>
       </div>
@@ -2336,10 +2342,10 @@ def validate(cat):
             if slug in ("coloring-books", "jesses-personal-collection", "watches-jewelry", "novels"):
                 if not 1 <= len(p.get("variants", [])) <= 3:
                     problems.append(f'product needs 1-3 variants: {p["name"]}')
-            elif p.get("coming_soon"):
+            elif p.get("coming_soon") or p.get("limited_special"):
                 if not 1 <= len(p.get("variants", [])) <= 3:
                     problems.append(f'coming-soon product needs 1-3 variants: {p["name"]}')
-                if p.get("buy_url"):
+                if p.get("coming_soon") and p.get("buy_url"):
                     problems.append(f'coming-soon product must carry no buy button until checkout opens: {p["name"]}')
             elif len(p.get("variants", [])) != 3:
                 problems.append(f'product needs 3 variants: {p["name"]}')
@@ -2380,8 +2386,15 @@ def validate(cat):
         if _counts[_comic] != _want:
             problems.append(f"comic {_comic} must have {_want} matched figurines, got {_counts[_comic]}")
     for f in figs:
-        if f.get("coming_soon"):
-            # Christmas Top 3 (Jesse Dec 24, 2026): listed coming soon,
+        if f.get("christmas_special"):
+            # Christmas Top 3 (Jesse Dec 24, 2026): checkout open,
+            # single buy button at Jesse-set price, no pose variants.
+            if not str(f.get("buy_url", "")).startswith("https://buy.stripe.com/"):
+                problems.append(f'christmas figurine missing buy button: {f["name"]}')
+            if f.get("price") != 24.99:
+                problems.append(f'christmas figurine price must be $24.99: {f["name"]}')
+        elif f.get("coming_soon"):
+            # Matched cast figurines: listed coming soon,
             # price is Jesse-set in the catalog; no poses/buy buttons
             # invented before checkout opens.
             if f.get("buy_urls") or f.get("set_price") is not None:
@@ -2474,7 +2487,7 @@ def validate(cat):
             if (v.get("price") or 0) > 0 and not v.get("buy_url") and not p.get("coming_soon"):
                 problems.append(f'missing variant buy button: {p["name"]} / {v["label"]}')
     for f in figs:
-        if f.get("coming_soon"):
+        if f.get("coming_soon") or f.get("christmas_special"):
             check_photo(f["name"], f.get("image"))
             continue
         for pose in "abc":

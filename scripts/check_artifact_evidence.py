@@ -37,6 +37,16 @@ The exemption is deliberately narrow: it applies only when *every* changed file
 is CI machinery or a lockfile. A commit that mixes a lockfile with product code
 is still a delivery and is still gated.
 
+Generated-index exemption
+-------------------------
+A delivery whose changed files are **limited to a generated index**
+(``docs/app/README.md``, whose Contents list is rendered by
+``scripts/gen_docs_app_readme.py`` from the tree itself) is exempt for the
+same reason as a lockfile: the index is derived from work already delivered,
+so a regeneration push (d249241, Dec 25 2026, fixing the Doc counts gate)
+carries no artifact of its own and fails by construction. Narrow: the exact
+generated file only; mixing it with product code is still gated.
+
 Comic/series exemption
 ----------------------
 A delivery whose changed files are **limited to comic and series content** is
@@ -88,6 +98,12 @@ GATE_OWN_FILES = frozenset({"scripts/check_artifact_evidence.py"})
 # Dependency lockfiles. Regenerating one is a dependency-resolution maintenance
 # act: it produces no artifact of its own, and the code it pins is evidenced (or
 # not) by the delivery that introduced it. Matched by basename, at any depth.
+# Generated indexes: rendered from the tree by a generator script, so a
+# regeneration-only delivery evidences nothing of its own. Exact paths only.
+GENERATED_INDEX_FILES = frozenset({
+    "docs/app/README.md",
+})
+
 LOCKFILE_NAMES = frozenset({
     "package-lock.json",
     "npm-shrinkwrap.json",
@@ -175,12 +191,17 @@ def is_lockfile(path):
     return PurePosixPath(path).name in LOCKFILE_NAMES
 
 
+def is_generated_index(path):
+    """True for an exact generated-index file (rendered from the tree)."""
+    return path in GENERATED_INDEX_FILES
+
+
 def is_ci_infrastructure(path):
-    """CI/workflow/gate machinery, or a dependency lockfile.
+    """CI/workflow/gate machinery, a dependency lockfile, or a generated index.
 
     A change confined to these produces no artifact of its own to evidence.
     """
-    return is_gate_own(path) or is_lockfile(path)
+    return is_gate_own(path) or is_lockfile(path) or is_generated_index(path)
 
 
 def is_comic_or_series(path):
@@ -353,20 +374,20 @@ def self_test():
         assert rc == 0, f"case 1 (authored + evidence) should PASS, got {rc}"
         assert any(s == base_sha for _, s in sha_ev), "case 1: real SHA not detected"
         assert url_ev, "case 1: docs/ URL not detected"
-        print("self-test [1/14] authored delivery with evidence -> PASS")
+        print("self-test [1/16] authored delivery with evidence -> PASS")
 
         # --- Case 2: authored delivery with no evidence -> FAIL -------------
         (repo / "code.py").write_text("x = 1\n")
         _commit(repo, "feat: code with no evidence")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD")
         assert rc == 1, f"case 2 (authored, no evidence) should FAIL, got {rc}"
-        print("self-test [2/14] authored delivery, no evidence -> FAIL")
+        print("self-test [2/16] authored delivery, no evidence -> FAIL")
 
         # --- Case 3: authored commit changing nothing -> PASS (empty) -------
         empty_sha = _commit(repo, "chore: empty commit")
         rc, _, _ = check_range(repo, f"{empty_sha}~1...{empty_sha}")
         assert rc == 0, f"case 3 (empty authored commit) should PASS, got {rc}"
-        print("self-test [3/14] authored commit changing nothing -> PASS (empty)")
+        print("self-test [3/16] authored commit changing nothing -> PASS (empty)")
 
         # --- Case 4: gate-own change -> PASS (ci-infrastructure) ------------
         gate_dir = repo / "scripts"
@@ -375,7 +396,7 @@ def self_test():
         _commit(repo, "ci: touch the gate")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD")
         assert rc == 0, f"case 4 (gate-own change) should PASS, got {rc}"
-        print("self-test [4/14] gate-own change -> PASS (ci-infrastructure)")
+        print("self-test [4/16] gate-own change -> PASS (ci-infrastructure)")
 
         # --- Case 5: THE REGRESSION. A convergence push that lands an
         #     unevidenced side branch must not fail the gate. ---------------
@@ -390,12 +411,12 @@ def self_test():
         assert (repo / "side_module.py").is_file(), "case 5: side file should exist after merge"
         rc, _, _ = check_range(repo, f"{before_converge}...HEAD", event="push")
         assert rc == 0, f"case 5 (convergence push) should be EXEMPT, got {rc}"
-        print("self-test [5/14] convergence push landing unevidenced work -> PASS (integration)")
+        print("self-test [5/16] convergence push landing unevidenced work -> PASS (integration)")
         # ... and the same work delivered as a PR is still gated, i.e. the
         # exemption is scoped to convergence, not to the content.
         rc, _, _ = check_range(repo, f"{before_converge}...feat/side")
         assert rc == 1, f"case 5b (same work as a PR) should still FAIL, got {rc}"
-        print("self-test [5b/14] same work delivered as a PR -> still FAIL (gate keeps teeth)")
+        print("self-test [5b/16] same work delivered as a PR -> still FAIL (gate keeps teeth)")
 
         # --- Case 6: redundant merge whose tree equals the first parent ----
         # `git merge` refuses ("Already up to date") once the side branch is an
@@ -413,7 +434,7 @@ def self_test():
         assert _git(repo, "diff", "--name-only", f"{merge_base}..HEAD") == "", "case 6: tree should equal first parent"
         rc, _, _ = check_range(repo, f"{merge_base}...HEAD", event="push")
         assert rc == 0, f"case 6 (zero-diff merge push) should be EXEMPT, got {rc}"
-        print("self-test [6/14] zero-diff convergence push -> PASS (integration)")
+        print("self-test [6/16] zero-diff convergence push -> PASS (integration)")
 
         # --- Case 7: lockfile-only change -> PASS (ci-infrastructure) -------
         # The shape that failed in the wild: a push that only regenerates
@@ -424,7 +445,7 @@ def self_test():
         _commit(repo, "fix CI: regenerate lockfiles")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 7 (lockfile-only) should be EXEMPT, got {rc}"
-        print("self-test [7/14] lockfile-only change -> PASS (ci-infrastructure)")
+        print("self-test [7/16] lockfile-only change -> PASS (ci-infrastructure)")
 
         # --- Case 8: workflow-only change -> PASS (ci-infrastructure) -------
         wf = repo / ".github" / "workflows"
@@ -433,7 +454,7 @@ def self_test():
         _commit(repo, "ci: adjust the workflow")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 8 (workflow-only) should be EXEMPT, got {rc}"
-        print("self-test [8/14] workflow-only change -> PASS (ci-infrastructure)")
+        print("self-test [8/16] workflow-only change -> PASS (ci-infrastructure)")
 
         # --- Case 9: THE TEETH. A lockfile mixed with product code is still a
         #     delivery and must still carry evidence. ----------------------
@@ -442,7 +463,7 @@ def self_test():
         _commit(repo, "feat: product code plus a lockfile bump")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 1, f"case 9 (lockfile + product code) should still FAIL, got {rc}"
-        print("self-test [9/14] lockfile mixed with product code -> still FAIL (gate keeps teeth)")
+        print("self-test [9/16] lockfile mixed with product code -> still FAIL (gate keeps teeth)")
 
         # --- Case 10: comic-only delivery -> PASS (comic/series) --------------
         # The shape that failed in the wild: THE Z CORPS #26 and #27 pushed
@@ -453,7 +474,7 @@ def self_test():
         _commit(repo, "THE Z CORPS #27: Somebody Is Writing in His Hand")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 10 (comic-only) should be EXEMPT, got {rc}"
-        print("self-test [10/14] comic-only delivery -> PASS (comic/series)")
+        print("self-test [10/16] comic-only delivery -> PASS (comic/series)")
 
         # --- Case 11: chronicle serial-only delivery -> PASS (comic/series) ---
         narrative = repo / "docs" / "app" / "narrative"
@@ -462,7 +483,7 @@ def self_test():
         _commit(repo, "docs(narrative): assemble serial 2026-12-06")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 11 (serial-only) should be EXEMPT, got {rc}"
-        print("self-test [11/14] chronicle serial-only delivery -> PASS (comic/series)")
+        print("self-test [11/16] chronicle serial-only delivery -> PASS (comic/series)")
 
         # --- Case 12: generated series-reader pages -> PASS (comic/series) ----
         reader = repo / "docs" / "series" / "comic"
@@ -473,7 +494,7 @@ def self_test():
         _commit(repo, "series: regenerate reader pages")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 12 (series-reader regen) should be EXEMPT, got {rc}"
-        print("self-test [12/14] generated series-reader pages -> PASS (comic/series)")
+        print("self-test [12/16] generated series-reader pages -> PASS (comic/series)")
 
         # --- Case 13: THE TEETH. A comic file mixed with product code is
         #     still a delivery and must still carry evidence. ------------------
@@ -482,7 +503,7 @@ def self_test():
         _commit(repo, "feat: product code plus a comic touch-up")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 1, f"case 13 (comic + product code) should still FAIL, got {rc}"
-        print("self-test [13/14] comic mixed with product code -> still FAIL (gate keeps teeth)")
+        print("self-test [13/16] comic mixed with product code -> still FAIL (gate keeps teeth)")
 
         # --- Case 14: mem20cp-site publish delivery -> PASS (comic/series) ---
         # The shape that failed in the wild Dec 19 2026: Dreamz issue
@@ -495,7 +516,27 @@ def self_test():
         _commit(repo, "feat(cp): Dreamz issue published")
         rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
         assert rc == 0, f"case 14 (mem20cp-site publish) should be EXEMPT, got {rc}"
-        print("self-test [14/14] mem20cp-site publish -> PASS (comic/series)")
+        print("self-test [14/16] mem20cp-site publish -> PASS (comic/series)")
+
+        # --- Case 15: generated-index-only regen -> PASS (ci-infrastructure)
+        # The shape that failed in the wild Dec 25 2026 (d249241): fixing
+        # the Doc counts gate by regenerating docs/app/README.md.
+        app = repo / "docs" / "app"
+        app.mkdir(parents=True, exist_ok=True)
+        (app / "README.md").write_text("# App\n\n## Contents\n")
+        _commit(repo, "docs: regenerate docs/app Contents index")
+        rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
+        assert rc == 0, f"case 15 (generated-index-only) should be EXEMPT, got {rc}"
+        print("self-test [15/16] generated-index-only regen -> PASS (ci-infrastructure)")
+
+        # --- Case 16: THE TEETH. Generated index mixed with product code is
+        #     still a delivery and must still carry evidence. ---------------
+        (app / "README.md").write_text("# App\n\n## Contents\n\n- x\n")
+        (repo / "feature.py").write_text("def i():\n    return 4\n")
+        _commit(repo, "feat: product code plus index regen")
+        rc, _, _ = check_range(repo, "HEAD~1...HEAD", event="push")
+        assert rc == 1, f"case 16 (index + product code) should still FAIL, got {rc}"
+        print("self-test [16/16] generated index mixed with product code -> still FAIL (gate keeps teeth)")
 
     print("self-test: ALL OK")
     return 0

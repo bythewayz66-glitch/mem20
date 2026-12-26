@@ -12,7 +12,7 @@ continuity, missing end marker, thin chapter, or any private-series
 material in the chapter or rendered output stops the publish entirely.
 Idempotent: no new chapter = NO_OP, no ledger duplicate.
 """
-import argparse, hashlib, json, os, re, shutil, subprocess, sys
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, time
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -197,6 +197,21 @@ def main(argv=None):
         return 1
     if not new:
         print(json.dumps({**result, "decision": "NO_OP"}))
+        return 0
+    # Bound publish hold (Dec 25 night, Jesse order): a
+    # .publish-hold-until epoch file in the source dir holds
+    # a ready chapter for the 00:00-06:00 shutout publish
+    # instead of the next hourly tick outside the window.
+    # Expired/absent hold = publish normally. NO_OP receipt,
+    # never a silent skip.
+    hold_path = os.path.join(a.source, ".publish-hold-until")
+    try:
+        hold_until = float(open(hold_path).read().strip())
+    except Exception:
+        hold_until = 0
+    if hold_until > time.time():
+        print(json.dumps({**result, "decision": "NO_OP",
+                          "hold_until": hold_until}))
         return 0
     if not a.apply:
         print(json.dumps({**result, "decision": "DRY_RUN_WOULD_PUBLISH"}))

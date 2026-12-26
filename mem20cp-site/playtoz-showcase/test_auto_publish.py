@@ -29,6 +29,19 @@ class AutoPublish(unittest.TestCase):
         self.src = os.path.join(self.tmp, "src")
         self.show = os.path.join(self.tmp, "show")
         shutil.copytree(ap.DEFAULT_SOURCE, self.src)
+        # Fixture baseline is chapters One-Two published, even
+        # after a real Chapter Three lands in the source.
+        md = os.path.join(self.src,
+                          "THE-CARTOGRAPHER-OF-SMALL-HOURS.md")
+        text = open(md, encoding="utf-8").read()
+        cut = text.find("\n## Chapter Three:")
+        if cut > 0:
+            open(md, "w", encoding="utf-8").write(text[:cut] + "\n")
+        for f in ("the-cartographer-of-small-hours-chapter-"
+                  "three-PRIVATE.pdf", ".publish-hold-until"):
+            q = os.path.join(self.src, f)
+            if os.path.exists(q):
+                os.remove(q)
         os.makedirs(self.show)
         for f in ("works.json", "cartographer-cover.webp", "index.html"):
             shutil.copy(os.path.join(ap.HERE, f), self.show)
@@ -37,8 +50,14 @@ class AutoPublish(unittest.TestCase):
         shutil.rmtree(self.tmp)
 
     def test_real_state_no_op(self):
+        # Real source may carry an unpublished chapter held
+        # for the shutout; sequence must be valid, no
+        # violations, new chapters only past published ones.
         works, chapters, new, v = ap.plan(ap.DEFAULT_SOURCE, ap.HERE)
-        self.assertEqual(([c["n"] for c in chapters], new, v), ([1, 2], [], []))
+        ns = [c["n"] for c in chapters]
+        self.assertEqual(ns, list(range(1, len(ns) + 1)))
+        self.assertEqual(v, [])
+        self.assertTrue(all(c["n"] > 2 for c in new))
 
     def test_new_chapter_dry_run_then_apply(self):
         with open(os.path.join(self.src, "THE-CARTOGRAPHER-OF-SMALL-HOURS.md"),

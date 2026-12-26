@@ -2107,11 +2107,11 @@
   "aiwarz": {
     "title": "AiWarz",
     "badge": "Trading Card Game - Cards + Dice - Set 1 live since Dec 20, 2026",
-    "lede": "Hold the safehouse. Pick your universe. AiWarz is the mem20CP cards-and-dice trading card game based out of the ZCorpse zombie game: La Jara is overrun, every comic is a deck waiting to happen, and your Hero levels up between games. Hold 5 Nights Held, or break the other camp's 20 Survivors.",
+    "lede": "Hold the safehouse. Pick your universe. AiWarz is the mem20CP cards-and-dice trading card game based out of the ZCorpse zombie game: La Jara is overrun, every comic is a deck waiting to happen, and your Hero levels up between games. Default game: 2 human players, camp vs camp. A Night is a chapter of 4 Watches — Dusk expedition, Midnight and Witching Hour clashes, Dawn consequences. Night Held is earned at Dawn, contested, first to 5; or break the other camp's 20 Survivors. The Long Night runs 3–5 hours, pausable at any Dawn.",
     "story": [
-      "Every universe, one outbreak. All fifteen universes — Dreamz, THE Z CORPS, Hermes, Kimi & Grok, Longcat, Muse Keeps The Ledger, Slot 23, O-pen-code, Claud's Curser, Gabe's Night Out, The Private Three, She Looks Back, the z's, Guardians / Family, and Originals — pulled into ZCorpse's La Jara, fighting and surviving district by district: 410 Main Street, the Water Tower, Highway 285, the Shack, the River, the Fields.",
+      "Every universe, one outbreak. Fourteen universes in Set 1 — Dreamz, THE Z CORPS, Hermes, Kimi & Grok, Longcat, Muse Keeps The Ledger, Slot 23, O-pen-code, Claud's Curser, Gabe's Night Out, The Private Three, She Looks Back, the z's, and Guardians / Family — pulled into ZCorpse's La Jara, fighting and surviving district by district across the 12-district La Jara campaign map: Main Street, Water Tower, School, Clinic, Rail Yard, Church, Motel, Feed Store, Bridge, Cemetery, Fairgrounds, and 410 Main.",
       "Resources are Ink, Nights and your Safehouse (20 integrity). Signature traits: Guardian (Playto and Remainder watch over every set), Scavenger (search the ruins), Stockpile (the Ledger endures), Hardened (Dreamz characters weather the nights and grow). Horde cards walk for whoever dares play them.",
-      "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variant, drawn from all universes from day one. Two starter decks — Ledger Opens and Open Shelf. Standard 2.5 x 3.5 in cards, rounded corners. The free print-and-play below has real card art, stats, rules, card backs and both starter lists — print it and play this week."
+      "Set 1 is 120 cards: 48 Common, 36 Uncommon, 24 Rare, 9 Mythic Cover Rare, 3 Secret Proof Variant, drawn from the fourteen Set 1 universes. Two starter decks — Ledger Opens and Open Shelf. Standard 2.5 x 3.5 in cards, rounded corners. The free print-and-play below has real card art, stats, rules, card backs and both starter lists — print it and play this week."
     ],
     "set1": {
       "name": "Set 1 — First Chair / Open Shelf",
@@ -2213,23 +2213,23 @@
     "how_to_play": [
       {
         "step": "Pick your universe",
-        "text": "Choose a Hero and sigil - Dreamz, THE Z CORPS, Hermes, and twelve more. Your deck is your party."
+        "text": "Choose a Hero and sigil - Dreamz, THE Z CORPS, Hermes, and eleven more in Set 1 (Originals is a Set 2 / Issue Pack preview, no Set 1 cards). Your deck is your party."
       },
       {
         "step": "Bank your Ink",
-        "text": "Safehouses produce Ink each night. Spend it on survivors and gear, or bank up to 3 as Dried Ink for the big play."
+        "text": "Safehouses produce Ink each Watch. Spend it on survivors and gear, or bank up to 3 as Dried Ink for the big play."
       },
       {
         "step": "Roll when it matters",
-        "text": "Sigil d20 tests for desperate moments, Ink d6s for damage and scavenging, Horde d8 at Dusk to see what kind of night it is."
+        "text": "Sigil d20 tests on the Dusk expedition, Ink d6s for damage and scavenging, Horde d8 each clash Watch to see what kind of night it is."
       },
       {
         "step": "Hold the fence",
-        "text": "Attackers clash with blockers, Reactions fly, unblocked horde costs Survivors. Win clashes, earn Nights Held."
+        "text": "Midnight and Witching Hour: attackers clash with blockers, Reactions fly, unblocked horde costs Survivors."
       },
       {
-        "step": "Survive five nights",
-        "text": "5 Nights Held wins. So does breaking the other camp's 20 Survivors. Then level your Hero and go again."
+        "step": "Earn the Night at Dawn",
+        "text": "Dawn decides it: infection, healing, upgrades, district control — and Night Held for the camp that held its fence and completed the district objective. First to 5 Nights Held wins; so does breaking the other camp's 20 Survivors."
       }
     ],
     "dice": [
@@ -2243,7 +2243,7 @@
       },
       {
         "name": "Horde d8",
-        "text": "Rolled at Dusk on the Night Table, Quiet Night to Full Moon. The player who is behind rolls it - catch-up built in."
+        "text": "Rolled each clash Watch (Midnight and Witching Hour) on the Night Table, Quiet Night to Full Moon, escalating as the night deepens. The player who is behind rolls it - catch-up built in."
       },
       {
         "name": "Edge / Exposed",
@@ -2279,27 +2279,27 @@
     "modes": [
       {
         "name": "First Night",
-        "text": "40-card teaching starters. Dice layered in over three games. Print-and-play free."
+        "text": "Free demo: the short teaching game with 40-card starters, dice layered in. Print-and-play free. The taste, not the product."
       },
       {
         "name": "Street War",
-        "text": "60-card versus, max 3 copies, sideboard, best of three. The competitive game."
+        "text": "60–90 min: 2 players, 60-card decks, max 3 copies, sideboard, first to 3 Nights Held. The tournament clock."
       },
       {
         "name": "Party Night",
-        "text": "2-4 players co-op against the Horde deck. Win together at 5 Nights Held."
+        "text": "The Long Night co-op: 2–4 players vs the Horde deck, 3–5 hours, win together at 5 Nights Held. A variant — the default is 2 humans camp vs camp."
       },
       {
         "name": "Horde Master",
-        "text": "One player runs the horde and narrates La Jara. Campaigns live here."
+        "text": "Variant: one player runs the horde and narrates La Jara. Solo vs the Horde deck also lives here. Campaigns live here."
       },
       {
         "name": "Campaign",
-        "text": "Linked nights, district map, Heroes level and scar, Issue Packs as comics publish."
+        "text": "Months, like D&D: 1–2 Nights a session, 12 districts won/lost/scarred, Heroes persist levels 1–10, Issue Packs are campaign chapters."
       },
       {
         "name": "Draft / Sealed",
-        "text": "Build from boosters at the table. Your first pick anchors your sigil."
+        "text": "Build from boosters at the table. Your first pick anchors your sigil. Siege (4–6 players, 6+ hour marathon, fallen camps rise Turned) is the big-table variant."
       }
     ],
     "prices": [
@@ -2494,14 +2494,17 @@
       },
       {
         "slug": "originals",
-        "title": "Originals",
-        "sigil": "Blank page, first line",
+        "title": "Originals (preview)",
+        "sigil": "Preview — Set 2 / Issue Pack",
         "hero": "The Original",
         "hero_class": "Tinker",
         "keyword": "First Draft",
-        "hype": "Start from a blank page. End with the only deck like yours.",
+        "hype": "Honest status: Originals identity is speced for Set 2 / a future Issue Pack. There are no Originals cards in Set 1 (Set 1 stays 120 cards from the fourteen Set 1 universes). Start from a blank page — when it ships.",
         "url": "/aiwarz/rules/aiwarz-rules-originals.pdf",
-        "kind": "comic"
+        "kind": "comic",
+        "hero_label": "Hero (speced):",
+        "download_label": "Preview rules PDF — free",
+        "preview": true
       }
     ]
   },

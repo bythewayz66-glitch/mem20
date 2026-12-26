@@ -578,9 +578,12 @@ def render_christmas(cat):
         f'<p><a class="btn" href="{esc(f["buy_url"])}" target="_blank" '
         f'rel="noopener">Buy now — ${f["price"]:.2f} ↗</a></p></div>'
         for f in specials)
+    # Jesse Dec 24, 2026 correction: the Gabe zombie AiWarz set is his
+    # Dec 29 birthday set only -- never a Christmas set/slate item.
     aiwarz_specials = [p for p in cat["store"]["products"]
-                       if p.get("limited_special") and p.get("buy_url")]
-    special_cards += chr(10).join(
+                       if p.get("limited_special") and p.get("buy_url")
+                       and p["slug"] != "gabe-zombie-makeover-special"]
+    special_cards += (chr(10) if special_cards else "") + chr(10).join(
         f'    <div class="card"><img class="cover" src="{esc(p["image"])}" '
         f'alt="{esc(p["name"])} product photo" loading="lazy">'
         f'<span class="badge">AiWarz special</span>'
@@ -594,9 +597,9 @@ def render_christmas(cat):
         f'rel="noopener">Buy now — ${p["price"]:.2f} ↗</a></p></div>'
         for p in aiwarz_specials)
     specials_html = (f'    <h2>Christmas collectibles — order now</h2>'
-                     f'<p class="sec-lede">The Christmas Top 3 figurines and '
-                     f'the Gabe zombie AiWarz special — priced in USD, '
-                     f'US shipping only, $8 flat at checkout.</p>'
+                     f'<p class="sec-lede">The Christmas Top 3 figurines — '
+                     f'priced in USD, US shipping only, $8 flat at '
+                     f'checkout.</p>'
                      f'<div class="grid">{special_cards}</div>'
                      if special_cards else "")
     body = f"""
@@ -618,6 +621,7 @@ def render_christmas(cat):
     AiWarz and collectibles in the <a href="/store/">store</a>, and the
     Christmas jingles: {jingle_links}.</p></div>
 {specials_html}
+        <p class="note"><b>Separate from Christmas:</b> Gabe&#x27;s birthday is Dec 29, and the $64.99 Gabe zombie AiWarz set is his <b>Dec 29 birthday set only</b> — not a Christmas set, not part of the Christmas slate. It lives in the store: <a href="/store/aiwarz/gabe-night-out/gabe-zombie-makeover-special/">Gabe&#x27;s Dec 29 birthday zombie AiWarz set</a>. The zombie makeover lives in AiWarz only — Gabe&#x27;s Night Out itself stays zombie-free.</p>
 {ks_banner(cat["meta"])}
     <div class="card"><h3>Gifting, plain and honest</h3>
     <p>Digital is instant: free Issue Ones download right now, anywhere.
@@ -1366,7 +1370,12 @@ def render_aiwarz_pages(cat):
         f'<h3>{esc(cd["name"])}</h3>'
         f'<p class="stats">{esc(cd["type"])} · Ink {cd["ink"]} · {esc(cd["stats"])}</p>'
         f'<p>{esc(cd["ability"])}</p></div>' for cd in sample_cards)
-    paras = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a["story"])
+    story_paras = [f'    <p class="sec-lede">{esc(p)}</p>' for p in a["story"]]
+    if len(story_paras) > 1:
+        # Originals preview honesty note (Dec 25, 2026 long-session pass):
+        # speced for Set 2 / Issue Pack, no Originals cards in Set 1.
+        story_paras.insert(1, '    <p class="sec-lede"><b>Originals is a preview, honestly labeled:</b> its identity (Mara, the First Draft — Tinker) is speced for Set 2 / a future Issue Pack. There are no Originals cards in Set 1, and Set 1 stays exactly 120 cards.</p>')
+    paras = chr(10).join(story_paras)
     hype = chr(10).join(f'    <p class="sec-lede">{esc(p)}</p>' for p in a.get("hype", []))
 
     def tile_grid(items, price=False):
@@ -1380,14 +1389,17 @@ def render_aiwarz_pages(cat):
         f'<h3>{esc(s["step"])}</h3><p>{esc(s["text"])}</p></div>'
         for n, s in enumerate(a.get("how_to_play", []), 1))
     downloads = a.get("rules_downloads", [])
-    universes = len([d for d in downloads if d.get("kind") == "comic"])
+    universes = len([d for d in downloads
+                     if d.get("kind") == "comic" and not d.get("preview")])
     core_dl = next((d for d in downloads if d.get("kind") == "core"), None)
     comic_dls = chr(10).join(
         f'      <div class="card"><span class="badge">{esc(d["sigil"])}</span>'
         f'<h3>{esc(d["title"])}</h3>'
-        f'<p><b>Hero:</b> {esc(d["hero"])} ({esc(d["hero_class"])}) · '
+        f'<p><b>{esc(d.get("hero_label", "Hero:"))}</b> {esc(d["hero"])} '
+        f'({esc(d["hero_class"])}) · '
         f'<b>Keyword:</b> {esc(d["keyword"])}</p><p>{esc(d["hype"])}</p>'
-        f'<a class="btn" href="{esc(d["url"])}" download>Rules PDF — free</a></div>'
+        f'<a class="btn" href="{esc(d["url"])}" download>'
+        f'{esc(d.get("download_label", "Rules PDF — free"))}</a></div>'
         for d in sorted((d for d in downloads if d.get("kind") == "comic"),
                         key=lambda d: TOP3_TITLES.get(d["title"], len(TOP3))))
     core_btn = (f'<a class="btn" href="{esc(core_dl["url"])}" download>'
@@ -1403,13 +1415,38 @@ def render_aiwarz_pages(cat):
     <h2>Explore AiWarz</h2>
     <div class="grid">
       <div class="card"><h3><a href="/aiwarz/how-to-play/">How to play</a></h3>
-      <p>One night in five steps, the dice, Hero classes and ways to play.</p></div>
+      <p>The 4 Watches, the dice, Hero classes and ways to play.</p></div>
+      <div class="card"><h3><a href="/aiwarz/rules/">Complete rulebook</a></h3>
+      <p>Setup for 2 humans, Ink and Dried Ink, clashes, Dawn, modes, campaign, keywords.</p></div>
+      <div class="card"><h3><a href="/aiwarz/district-map/">La Jara district map</a></h3>
+      <p>Printable 12-district campaign map — bonus, objective and danger per district.</p></div>
+      <div class="card"><h3><a href="/aiwarz/counters/">Printable counters</a></h3>
+      <p>Cut-out Nights Held, Survivors, Ledger, damage, conditions, Stage and Dried Ink for 2 players.</p></div>
+      <div class="card"><h3><a href="/aiwarz/hero-sheets/">Hero Sheets</a></h3>
+      <p>Free printable character sheets — your campaign save file.</p></div>
       <div class="card"><h3><a href="/aiwarz/universes/">Universes &amp; rules</a></h3>
-      <p>Free rules PDF for every universe \u2014 sigil, Hero and keyword.</p></div>
+      <p>Free rules PDF for every universe — sigil, Hero and keyword.</p></div>
       <div class="card"><h3><a href="/aiwarz/cards/">Sample cards</a></h3>
       <p>Real Set 1 cards with art, stats and abilities.</p></div>
       <div class="card"><h3><a href="{esc(a["print_and_play"])}">Print-and-play</a></h3>
       <p>Print the free set at home and play this week.</p></div>
+    </div>
+  </section>"""
+    long_night = """
+  <section>
+    <h2>The Long Night: hours, not minutes</h2>
+    <p class="sec-lede">AiWarz defaults to <b>2 human players, camp vs camp</b> — each with a Hero and a deck. Co-op Party Night, solo vs the Horde deck, Horde Master, and Siege are variants. One Night = 4 Watches, and Night Held is earned at Dawn, contested: first to 5, so a split game runs 7–9 Nights.</p>
+    <div class="grid">
+      <div class="card"><span class="badge">Watch 1</span><h3>Dusk — Expedition</h3><p>Travel to a district on the La Jara map. Sigil d20 test, a choice with a cost, loot or trouble.</p></div>
+      <div class="card"><span class="badge">Watches 2–3</span><h3>Midnight + Witching Hour — Clashes</h3><p>Draw, Safehouses produce Ink, play Characters/Gear/Events, Horde Clash at the fence with blockers and Reactions. The Horde d8 Night Table escalates as the night deepens.</p></div>
+      <div class="card"><span class="badge">Watch 4</span><h3>Dawn — Consequences</h3><p>Infection checks, wounds carry over, heal/recruit/trade, spend loot on Safehouse upgrades, XP and scars, district control changes. Night Held is decided here.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>First Night — free demo</h3><p>The short teaching game. Print-and-play free. This is the taste, not the product.</p></div>
+      <div class="card"><h3>Street War — 60–90 min</h3><p>2 players, 60-card decks, first to 3 Nights Held. The tournament clock.</p></div>
+      <div class="card"><h3>The Long Night — 3–5 hours</h3><p>The product: 5 Nights Held, full expedition/upgrade/consequence loop, pausable at any Dawn with the Hero sheet as the save file.</p></div>
+      <div class="card"><h3>Siege — 4–6 player marathon</h3><p>6+ hours, save-and-resume. No early elimination: a fallen camp rises as Turned and plays for the Horde.</p></div>
+      <div class="card"><h3>Campaign — months</h3><p>1–2 Nights a session across 12 districts. Heroes persist levels 1–10; Issue Packs are campaign chapters, each adding a district, its cards, and its Night.</p></div>
     </div>
   </section>"""
     body = f"""
@@ -1419,7 +1456,7 @@ def render_aiwarz_pages(cat):
     <p class="lede">{esc(a["lede"])}</p>
     <div class="counts">
       <div><b>{a["set1"]["cards"]}</b> cards in {esc(a["set1"]["name"])}</div>
-      <div><b>{universes}</b> universes, {universes} ways to hold the fence</div>
+      <div><b>{universes}</b> universes in Set 1 + Originals preview</div><div><b>3–5 hrs</b> The Long Night — 2 humans, camp vs camp</div>
       <div><b>5</b> Nights Held wins \u2014 or break <b>20</b> Survivors</div>
     </div>
     {sample_pic}
@@ -1427,6 +1464,8 @@ def render_aiwarz_pages(cat):
     <div class="hero-store-sub">Starter $24.99 \u00b7 Starter pair $44.99 \u00b7 Booster $5.99 \u2014 or start free tonight</div>
     <p><a class="btn" href="{esc(a.get("print_and_play_pdf", a["print_and_play"]))}">Print-and-play PDF \u2014 free (60 cards + rules)</a>
     {core_btn}
+    <a class="btn" href="/aiwarz/hero-sheets/">Hero Sheets — free printable</a>
+    <a class="btn" href="/aiwarz/decklists/">Decklists — every comic</a>
     <a class="btn ghost" href="{esc(a["kickstarter"])}" target="_blank" rel="noopener">Back it on Kickstarter \u2197</a></p>
   </section>
   <section>
@@ -1435,7 +1474,8 @@ def render_aiwarz_pages(cat):
 {paras}
     <p class="note">{esc(a["set1"]["breakdown"])} \u00b7 {esc(a["set1"]["series"])}. Print-and-play: real cards with art and stats, 9-up print sheets, card backs, rules and both starter deck lists. Print at 100%, cut on the guides, play this week. The printed set funds on Kickstarter \u2014 live on Kickstarter, not yet in stock.</p>
   </section>
-{aiwarz_nav}
+{long_night}
+{aiwarz_nav.removeprefix(chr(10))}
   <section>
     <h2>Get in the game</h2>
     <div class="grid">
@@ -1447,7 +1487,8 @@ def render_aiwarz_pages(cat):
     how_body = f"""
 {crumbs(("/", "Home"), ("/aiwarz/", "AiWarz"), ("/aiwarz/how-to-play/", "How to play"))}
   <section>
-    <h2>How to play \u2014 one night, five steps</h2>
+    <h2>How to play \u2014 one Night, four Watches</h2>
+    <p class="sec-lede">Default game: <b>2 human players, camp vs camp</b>, each with a Hero and a deck. A Night is a chapter, not a turn: Dusk expedition, Midnight and Witching Hour clashes, Dawn consequences. Night Held is earned at Dawn, contested, first to 5. Full text: <a href="/aiwarz/rules/">complete rulebook</a> · <a href="/aiwarz/district-map/">district map</a> · <a href="/aiwarz/counters/">counters</a> · <a href="/aiwarz/hero-sheets/">Hero Sheets</a>.</p>
     {sample_pic}
     <div class="grid">
 {steps}
@@ -1502,7 +1543,7 @@ def render_aiwarz_pages(cat):
         "aiwarz/index.html": shell(cat, "AiWarz TCG", "/aiwarz/", body, a["lede"]),
         "aiwarz/how-to-play/index.html": shell(
             cat, "AiWarz \u2014 How to play", "/aiwarz/", how_body,
-            "How to play AiWarz: five steps, 1 Sigil d20, 2 Ink d6, 1 Horde d8."),
+            "How to play AiWarz: one Night, four Watches, 1 Sigil d20, 2 Ink d6, 1 Horde d8."),
         "aiwarz/universes/index.html": shell(
             cat, "AiWarz \u2014 Universes & rules", "/aiwarz/", universes_body,
             "Free AiWarz rules PDF for every mem20CP universe."),

@@ -13,7 +13,8 @@ material in the chapter or rendered output stops the publish entirely.
 Idempotent: no new chapter = NO_OP, no ledger duplicate.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
@@ -236,7 +237,12 @@ def main(argv=None):
         print(json.dumps({**result, "decision": "FAIL_CLOSED",
                           "private_hits": hits, "missing_rendered": missing}))
         return 1
+    # Real publish timestamp (Dec 25 shutout audit, N02):
+    # date-only ledger could never prove an in-window
+    # publish; ts is the actual dark publish moment.
     receipt = {"date": date.today().isoformat(),
+               "ts": datetime.now(
+                   ZoneInfo("America/Denver")).isoformat(),
                "chapters": [c["n"] for c in chapters],
                "new_chapters": [c["n"] for c in new],
                "status": w["status"],

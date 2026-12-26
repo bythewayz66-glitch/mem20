@@ -1720,6 +1720,12 @@ def render_store_category(cat, category):
         f'<p>{esc(category["title"])} for {esc(title)}</p></a>'
         for comic, title in store_comics(cat, category["slug"]))
     extra = ""
+    if category["slug"] == "jesses-personal-collection":
+        # Jesse Dec 25: orbs must show on the collection page itself,
+        # not buried a level down — all products, dynamic from catalog.
+        extra = ('\n    <div class="grid">\n'
+                 + chr(10).join(product_card(x) for x in products)
+                 + '\n    </div>')
     if category["slug"] == "personalized" and st.get("personalization"):
         extra = f'\n    <p class="sec-lede">{esc(st["personalization"])}</p>'
     if category["slug"] == "coloring-books":
@@ -1915,6 +1921,8 @@ def render_figurines_index(cat):
                        'pieces arrive after Christmas.</p>'
                        '<div class="fig-grid">'
                        + chr(10).join(fig_card(f) for f in coming) + '</div>')
+    personal_cards = chr(10).join(
+        product_card(x) for x in store_products(cat, "jesses-personal-collection"))
     body = f"""
 {crumbs(("/", "Home"), ("/store/", "Store"), ("/store/figurines/", "Figurines"))}
   <section>
@@ -1924,14 +1932,12 @@ def render_figurines_index(cat):
 {tiles}
     </div>
 {coming_html}
-    <div class="card">
-      <span class="badge">Featured · Jesse's Personal Collection</span>
-      <a href="/store/jesses-personal-collection/slot-23-the-white/slot-23-ball-bundle/"><img src="/store/img/jesses-personal-collection/slot23-ball-bundle-tri.webp" alt="All three Slot 23 Balls on a table top" style="width:100%;border-radius:16px"></a>
-      <h3><a href="/store/jesses-personal-collection/slot-23-the-white/slot-23-ball-bundle/">Slot 23 Ball — All Three Bundle</a></h3>
-      <p>Every item in this collection was hand designed by the founder himself. With Playto's assistance.</p>
-      <div class="price">$74.99</div>
-      <p><a class="btn" href="/store/jesses-personal-collection/">Shop Jesse's Personal Collection</a></p>
+    <span class="badge">Featured · Jesse's Personal Collection</span>
+    <p>Every item in this collection was hand designed by the founder himself. With Playto's assistance.</p>
+    <div class="grid">
+{personal_cards}
     </div>
+    <p><a class="btn" href="/store/jesses-personal-collection/">Shop Jesse's Personal Collection</a></p>
     <p class="note">{STORE_NOTE}</p>
   </section>"""
     return shell(cat, "Store — Figurines", "/store/", body,
